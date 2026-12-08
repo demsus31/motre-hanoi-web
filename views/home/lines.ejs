@@ -37,8 +37,18 @@
   </div>
 
   <div class="hm-card">
-    <h2 class="hm-section-title">Danh sách toàn bộ các nhà ga (Tuyến 2A & Tuyến 3)</h2>
-    <table class="hm-table">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+      <h2 class="hm-section-title" style="margin-bottom: 0;">Danh sách toàn bộ các nhà ga (Tuyến 2A & Tuyến 3)</h2>
+      <input
+        type="text"
+        id="stationFilterInput"
+        onkeyup="filterStations()"
+        placeholder="Tìm nhanh theo tên ga, mã ga hoặc địa chỉ..."
+        style="padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; min-width: 280px; font-size: 14px;"
+      />
+    </div>
+
+    <table class="hm-table" id="stationsTable">
       <thead>
         <tr>
           <th>Tuyến</th>
@@ -70,5 +80,16 @@
     </table>
   </div>
 </div>
+
+<script>
+  function filterStations() {
+    const keyword = document.getElementById('stationFilterInput').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('#stationsTable tbody tr');
+    rows.forEach(row => {
+      const text = row.textContent.toLowerCase();
+      row.style.display = text.includes(keyword) ? '' : 'none';
+    });
+  }
+</script>
 
 <%- include('../partials/footer') %>
