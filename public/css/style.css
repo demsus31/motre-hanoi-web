@@ -1,0 +1,528 @@
+/* =========================================================
+   HANOI MOTRE THEME (Phien ban dao chu vui ve tu metrohanoi.vn)
+   Mau chu dao: Xanh la Motre (#008B45), Xanh duong (#0072BC),
+   Vang diem nhan (#F59E0B), Nen trang sang (#F5F7FA)
+   ========================================================= */
+:root {
+  --hm-green: #008B45;
+  --hm-green-dark: #006B35;
+  --hm-green-light: #E6F4ED;
+  --hm-blue: #0072BC;
+  --hm-blue-light: #E6F1F8;
+  --hm-gold: #F59E0B;
+  --hm-text: #1E293B;
+  --hm-muted: #64748B;
+  --hm-bg: #F5F7FA;
+  --hm-border: #E2E8F0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+}
+
+body {
+  background-color: var(--hm-bg);
+  color: var(--hm-text);
+  line-height: 1.6;
+}
+
+.hm-container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* --- Top Bar --- */
+.hm-topbar {
+  background-color: var(--hm-green-dark);
+  color: #fff;
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+.hm-topbar-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hm-topbar span {
+  opacity: 0.95;
+}
+
+/* --- Main Navbar --- */
+.hm-header {
+  background-color: #ffffff;
+  border-bottom: 3px solid var(--hm-green);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.hm-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.hm-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-brand-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--hm-green);
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+}
+
+.hm-brand-sub {
+  font-size: 11px;
+  color: var(--hm-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.hm-menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hm-menu a {
+  text-decoration: none;
+  color: var(--hm-text);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.hm-menu a:hover,
+.hm-menu a.active {
+  background-color: var(--hm-green-light);
+  color: var(--hm-green);
+}
+
+.hm-menu a.hm-nav-cta {
+  background-color: var(--hm-green);
+  color: #fff;
+}
+
+.hm-menu a.hm-nav-cta:hover {
+  background-color: var(--hm-green-dark);
+}
+
+/* --- Hero Banner + Quick Booking Widget --- */
+.hm-hero {
+  background: linear-gradient(135deg, #006B35 0%, #008B45 55%, #0072BC 100%);
+  color: #fff;
+  padding: 44px 0 52px;
+}
+
+.hm-hero-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+@media (max-width: 820px) {
+  .hm-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hm-hero-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+
+.hm-hero h1 {
+  font-size: 32px;
+  line-height: 1.25;
+  margin-bottom: 14px;
+  color: #fff;
+}
+
+.hm-hero p {
+  font-size: 15px;
+  opacity: 0.92;
+  margin-bottom: 20px;
+}
+
+.hm-hero-stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.hm-stat-item strong {
+  display: block;
+  font-size: 22px;
+  color: #FDE047;
+}
+
+.hm-stat-item span {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+/* Quick Booking Box on Homepage */
+.hm-quick-box {
+  background: #ffffff;
+  color: var(--hm-text);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+.hm-quick-box h3 {
+  color: var(--hm-green);
+  font-size: 18px;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--hm-green-light);
+}
+
+/* --- Common Cards, Buttons, Forms, Tables (Dung chung cho ca 6 thanh vien) --- */
+.hm-section {
+  padding: 32px 0;
+}
+
+.hm-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--hm-green-dark);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hm-section-title::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 22px;
+  background-color: var(--hm-green);
+  border-radius: 3px;
+}
+
+.hm-section-desc {
+  color: var(--hm-muted);
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+.hm-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 22px;
+  border: 1px solid var(--hm-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-bottom: 20px;
+}
+
+.hm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.hm-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .hm-grid-2, .hm-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hm-btn {
+  display: inline-block;
+  background-color: var(--hm-green);
+  color: #fff;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: background 0.2s;
+}
+
+.hm-btn:hover {
+  background-color: var(--hm-green-dark);
+}
+
+.hm-btn-blue {
+  background-color: var(--hm-blue);
+}
+
+.hm-btn-blue:hover {
+  background-color: #005a96;
+}
+
+.hm-btn-outline {
+  background-color: transparent;
+  border: 1.5px solid var(--hm-green);
+  color: var(--hm-green);
+}
+
+.hm-btn-outline:hover {
+  background-color: var(--hm-green-light);
+}
+
+.hm-btn-danger {
+  background-color: #DC2626;
+}
+
+.hm-btn-danger:hover {
+  background-color: #B91C1C;
+}
+
+.hm-form-group {
+  margin-bottom: 13px;
+}
+
+.hm-form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--hm-text);
+}
+
+.hm-form-group input,
+.hm-form-group select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.hm-form-group input:focus,
+.hm-form-group select:focus {
+  outline: none;
+  border-color: var(--hm-green);
+}
+
+.hm-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.hm-table th,
+.hm-table td {
+  border: 1px solid var(--hm-border);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.hm-table th {
+  background-color: var(--hm-green);
+  color: #fff;
+  font-weight: 600;
+}
+
+.hm-table tr:nth-child(even) {
+  background-color: #F8FAFC;
+}
+
+.hm-badge-active {
+  background-color: #DCFCE7;
+  color: #166534;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hm-badge-cancelled {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hm-alert-error {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.hm-alert-info {
+  background-color: #E0F2FE;
+  color: #075985;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+/* --- Station Route Timeline (So do tuyen tau truc quan) --- */
+.hm-route-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.hm-tab-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1.5px solid var(--hm-border);
+  background: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hm-tab-btn.active-2a {
+  background: var(--hm-green);
+  color: #fff;
+  border-color: var(--hm-green);
+}
+
+.hm-tab-btn.active-3 {
+  background: var(--hm-blue);
+  color: #fff;
+  border-color: var(--hm-blue);
+}
+
+.hm-station-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.hm-station-node {
+  background: #F8FAFC;
+  border: 1px solid var(--hm-border);
+  border-left: 4px solid var(--hm-green);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.hm-station-node.line-3 {
+  border-left-color: var(--hm-blue);
+}
+
+.hm-station-node .st-order {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hm-muted);
+}
+
+.hm-station-node .st-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--hm-text);
+  margin: 2px 0;
+}
+
+.hm-station-node .st-addr {
+  font-size: 12px;
+  color: var(--hm-muted);
+}
+
+/* --- Step Guide Cards --- */
+.hm-step-card {
+  background: #fff;
+  border: 1px solid var(--hm-border);
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+}
+
+.hm-step-num {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  border-radius: 50%;
+  background: var(--hm-green-light);
+  color: var(--hm-green);
+  font-weight: 800;
+  margin: 0 auto 10px;
+}
+
+/* --- Footer --- */
+.hm-footer {
+  background-color: #0F291E;
+  color: #CBD5E1;
+  padding: 32px 0 20px;
+  margin-top: 48px;
+  font-size: 13.5px;
+}
+
+.hm-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 768px) {
+  .hm-footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hm-footer h4 {
+  color: #fff;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.hm-footer p {
+  margin-bottom: 6px;
+}
+
+.hm-footer-bottom {
+  text-align: center;
+  padding-top: 16px;
+  font-size: 12.5px;
+  color: #94A3B8;
+}

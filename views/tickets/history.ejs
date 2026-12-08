@@ -1,0 +1,58 @@
+<%- include('../partials/header') %>
+
+<div class="hm-container" style="margin-top: 32px;">
+  <div class="hm-card">
+    <h2 class="hm-section-title">Lịch sử vé của tôi</h2>
+    <% if (message) { %>
+      <div class="hm-alert-info"><%= message %></div>
+    <% } %>
+    <% if (tickets.length === 0) { %>
+      <p>Bạn chưa có vé nào. <a href="/booking" style="color: #008B45; font-weight: bold;">Đặt vé ngay tại đây</a>.</p>
+    <% } else { %>
+      <table class="hm-table">
+        <thead>
+          <tr>
+            <th>Mã vé</th>
+            <th>Tuyến</th>
+            <th>Hành trình</th>
+            <th>Loại vé</th>
+            <th>SL</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% tickets.forEach(t => { %>
+            <tr>
+              <td><strong><%= t.ticket_code %></strong></td>
+              <td><%= t.line_name %></td>
+              <td><%= t.from_station_name %> &rarr; <%= t.to_station_name %></td>
+              <td><%= t.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %></td>
+              <td><%= t.quantity %></td>
+              <td><%= t.total_price.toLocaleString('vi-VN') %> đ</td>
+              <td>
+                <% if (t.status === 'ACTIVE') { %>
+                  <span class="hm-badge-active">Chưa sử dụng</span>
+                <% } else { %>
+                  <span class="hm-badge-cancelled">Đã hủy</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (t.status === 'ACTIVE') { %>
+                  <form method="POST" action="/my-tickets/<%= t.id %>/cancel" onsubmit="return confirm('Bạn chắc chắn muốn hủy vé này?');">
+                    <button type="submit" class="hm-btn hm-btn-danger" style="padding: 5px 10px; font-size: 12px;">Hủy vé</button>
+                  </form>
+                <% } else { %>
+                  <span>-</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

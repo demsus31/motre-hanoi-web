@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+
+<div class="hm-container" style="margin-top: 32px;">
+  <div class="hm-card">
+    <h2 class="hm-section-title">Thống kê doanh thu & Vé bán ra (Hanoi Motre)</h2>
+    <div class="hm-grid-2">
+      <div style="background: #E6F4ED; padding: 16px; border-radius: 8px;">
+        <div style="font-size: 13px; color: #006B35; font-weight: 700;">TỔNG LƯỢT ĐẶT VÉ HỢP LỆ</div>
+        <div style="font-size: 26px; font-weight: 800; color: #008B45;"><%= stats.totalTickets %> lượt</div>
+      </div>
+      <div style="background: #E6F1F8; padding: 16px; border-radius: 8px;">
+        <div style="font-size: 13px; color: #005a96; font-weight: 700;">TỔNG DOANH THU</div>
+        <div style="font-size: 26px; font-weight: 800; color: #0072BC;"><%= stats.totalRevenue.toLocaleString('vi-VN') %> VNĐ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hm-card">
+    <h2 class="hm-section-title">Quản lý trạng thái các nhà ga</h2>
+    <table class="hm-table">
+      <thead>
+        <tr>
+          <th>Tuyến</th>
+          <th>Mã ga</th>
+          <th>Tên ga</th>
+          <th>Trạng thái</th>
+          <th>Hành động</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% stations.forEach(st => { %>
+          <tr>
+            <td>Tuyến <%= st.line_code %></td>
+            <td><%= st.code %></td>
+            <td><strong><%= st.name %></strong></td>
+            <td>
+              <% if (st.is_active) { %>
+                <span class="hm-badge-active">Hoạt động</span>
+              <% } else { %>
+                <span class="hm-badge-cancelled">Bảo trì</span>
+              <% } %>
+            </td>
+            <td>
+              <form method="POST" action="/admin/stations/<%= st.id %>/toggle">
+                <button type="submit" class="hm-btn" style="padding: 5px 10px; font-size: 12px;">Đổi trạng thái</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

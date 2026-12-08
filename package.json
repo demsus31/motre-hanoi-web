@@ -1,0 +1,19 @@
+{
+  "name": "motre-hanoi-web",
+  "version": "1.0.0",
+  "description": "Website Dat ve tau dien Hanoi Motre (Phien ban dao chu vui ve tu metrohanoi.vn) - Kien truc MVC",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "jest --verbose"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

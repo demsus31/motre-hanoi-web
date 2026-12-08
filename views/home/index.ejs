@@ -1,0 +1,257 @@
+<%- include('../partials/header') %>
+
+<!-- 1. HERO BANNER + KHUNG DAT VE NHANH -->
+<section class="hm-hero">
+  <div class="hm-container hm-hero-grid">
+    <div>
+      <span class="hm-hero-badge">HANOI MOTRE • NHANH – VUI – ĐÚNG GIỜ</span>
+      <h1>Vi vu Hà Nội không lo kẹt xe cùng Hanoi Motre</h1>
+      <p>
+        Tra cứu lộ trình, bảng giá vé niêm yết và đặt vé điện tử trực tuyến cho Tuyến 2A (Cát Linh – Hà Đông) và Tuyến 3 (Nhổn – Cầu Giấy) chỉ trong vài giây.
+      </p>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="/booking" class="hm-btn" style="background: #F59E0B; color: #111827;">Đặt vé ngay hôm nay</a>
+        <a href="/lines" class="hm-btn" style="background: rgba(255,255,255,0.18);">Xem bản đồ tuyến & giá vé</a>
+      </div>
+
+      <div class="hm-hero-stats">
+        <div class="hm-stat-item">
+          <strong>02 Tuyến</strong>
+          <span>Đang khai thác thương mại</span>
+        </div>
+        <div class="hm-stat-item">
+          <strong>20 Nhà ga</strong>
+          <span>Kết nối nội đô Hà Nội</span>
+        </div>
+        <div class="hm-stat-item">
+          <strong>6 - 10 phút</strong>
+          <span>Giãn cách chạy tàu</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form dat ve nhanh chuyen sang /booking -->
+    <div class="hm-quick-box">
+      <h3>Mua vé tàu Motre nhanh</h3>
+      <form action="/booking" method="GET">
+        <div class="hm-form-group">
+          <label>Chọn tuyến Motre</label>
+          <select name="line_id" id="quickLineSelect" onchange="updateQuickStations()">
+            <option value="1">Tuyến 2A: Cát Linh – Hà Đông</option>
+            <option value="2">Tuyến 3: Nhổn – Cầu Giấy</option>
+          </select>
+        </div>
+
+        <div class="hm-form-group">
+          <label>Ga đi (Xuất phát)</label>
+          <select name="from_station_id" id="quickFromSelect"></select>
+        </div>
+
+        <div class="hm-form-group">
+          <label>Ga đến (Đích)</label>
+          <select name="to_station_id" id="quickToSelect"></select>
+        </div>
+
+        <div class="hm-form-group">
+          <label>Loại vé</label>
+          <select name="ticket_type">
+            <option value="SINGLE">Vé lượt (8.000đ – 15.000đ)</option>
+            <option value="DAY">Vé ngày không giới hạn (30.000đ)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="hm-btn" style="width: 100%;">Tiếp tục đặt vé &rarr;</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="hm-container">
+  <!-- 2. CAC TUYEN MOTRE DANG VAN HANH -->
+  <section class="hm-section">
+    <h2 class="hm-section-title">Các tuyến Hanoi Motre đang vận hành</h2>
+    <p class="hm-section-desc">Thông tin tổng quan 2 tuyến đường sắt đô thị đang phục vụ hành khách tại Thủ đô Hà Nội.</p>
+
+    <div class="hm-grid-2">
+      <% lines.forEach(line => { %>
+        <div class="hm-card" style="border-top: 4px solid <%= line.color_hex %>; margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="background: <%= line.color_hex %>; color: #fff; padding: 3px 10px; border-radius: 4px; font-weight: 700; font-size: 12px;">
+              TUYẾN <%= line.code %>
+            </span>
+            <span class="hm-badge-active">Đang vận hành</span>
+          </div>
+          <h3 style="color: <%= line.color_hex %>; margin-bottom: 8px;"><%= line.name %></h3>
+          <p style="font-size: 14px; margin-bottom: 6px;"><strong>Lộ trình:</strong> <%= line.route_summary %></p>
+          <p style="font-size: 14px; margin-bottom: 6px;"><strong>Chiều dài:</strong> <%= line.length_km %> km | <strong>Tần suất:</strong> <%= line.frequency %></p>
+          <p style="font-size: 14px; margin-bottom: 14px;"><strong>Giờ mở cửa:</strong> <%= line.operating_hours %> hàng ngày</p>
+          <a href="/booking?line_id=<%= line.id %>" class="hm-btn" style="background: <%= line.color_hex %>;">Đặt vé tuyến <%= line.code %></a>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- 3. SO DO LO TRINH CAC NHA GA -->
+  <section class="hm-section" style="padding-top: 8px;">
+    <h2 class="hm-section-title">Sơ đồ danh sách các nhà ga</h2>
+    <p class="hm-section-desc">Bấm chuyển đổi giữa Tuyến 2A và Tuyến 3 để xem thứ tự và vị trí từng nhà ga.</p>
+
+    <div class="hm-card">
+      <div class="hm-route-tabs">
+        <button type="button" id="btnTab2A" class="hm-tab-btn active-2a" onclick="showRouteTab('2A')">
+          Tuyến 2A: Cát Linh – Hà Đông (12 Ga)
+        </button>
+        <button type="button" id="btnTab3" class="hm-tab-btn" onclick="showRouteTab('3')">
+          Tuyến 3: Nhổn – Cầu Giấy (08 Ga)
+        </button>
+      </div>
+
+      <div id="panelRoute2A" class="hm-station-strip">
+        <% stations2A.forEach(st => { %>
+          <div class="hm-station-node">
+            <div class="st-order">Trạm <%= st.station_order %> • <%= st.code %></div>
+            <div class="st-name"><%= st.name %></div>
+            <div class="st-addr"><%= st.address %></div>
+          </div>
+        <% }) %>
+      </div>
+
+      <div id="panelRoute3" class="hm-station-strip" style="display: none;">
+        <% stations3.forEach(st => { %>
+          <div class="hm-station-node line-3">
+            <div class="st-order">Trạm <%= st.station_order %> • <%= st.code %></div>
+            <div class="st-name"><%= st.name %></div>
+            <div class="st-addr"><%= st.address %></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. BANG GIA VE NIEM YET -->
+  <section class="hm-section" style="padding-top: 8px;">
+    <h2 class="hm-section-title">Bảng giá vé niêm yết Hanoi Motre</h2>
+    <p class="hm-section-desc">Áp dụng thống nhất cho hệ thống đặt vé điện tử trực tuyến.</p>
+
+    <div class="hm-card">
+      <table class="hm-table">
+        <thead>
+          <tr>
+            <th>Loại vé</th>
+            <th>Điều kiện / Số trạm di chuyển</th>
+            <th>Giá vé (VNĐ)</th>
+            <th>Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Vé lượt (Chặng ngắn)</strong></td>
+            <td>Di chuyển từ 1 đến 3 trạm</td>
+            <td><strong>8.000 đ / lượt</strong></td>
+            <td>Tính tự động theo ga đi và ga đến</td>
+          </tr>
+          <tr>
+            <td><strong>Vé lượt (Chặng trung bình)</strong></td>
+            <td>Di chuyển từ 4 đến 7 trạm</td>
+            <td><strong>10.000 đ / lượt</strong></td>
+            <td>Tính tự động theo ga đi và ga đến</td>
+          </tr>
+          <tr>
+            <td><strong>Vé lượt (Chặng dài / Toàn tuyến)</strong></td>
+            <td>Di chuyển từ 8 trạm trở lên</td>
+            <td><strong>15.000 đ / lượt</strong></td>
+            <td>Áp dụng tối đa toàn tuyến</td>
+          </tr>
+          <tr>
+            <td><strong>Vé ngày (Không giới hạn)</strong></td>
+            <td>Đi không giới hạn số lượt trong ngày</td>
+            <td><strong>30.000 đ / ngày</strong></td>
+            <td>Phù hợp khách tham quan, đi lại nhiều lần</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. HUONG DAN DI TAU 4 BUOC -->
+  <section class="hm-section" style="padding-top: 8px;">
+    <h2 class="hm-section-title">Hướng dẫn đặt vé & đi tàu Motre</h2>
+    <p class="hm-section-desc">Quy trình 4 bước đơn giản dành cho hành khách sử dụng cổng vé trực tuyến.</p>
+
+    <div class="hm-grid-4">
+      <div class="hm-step-card">
+        <div class="hm-step-num">1</div>
+        <h4 style="margin-bottom: 6px;">Đăng nhập & Chọn tuyến</h4>
+        <p style="font-size: 13px; color: #64748B;">Chọn Tuyến 2A hoặc Tuyến 3 cùng ga xuất phát và ga đích.</p>
+      </div>
+      <div class="hm-step-card">
+        <div class="hm-step-num">2</div>
+        <h4 style="margin-bottom: 6px;">Đặt vé trực tuyến</h4>
+        <p style="font-size: 13px; color: #64748B;">Chọn loại vé lượt hoặc vé ngày, hệ thống tự động tính tiền.</p>
+      </div>
+      <div class="hm-step-card">
+        <div class="hm-step-num">3</div>
+        <h4 style="margin-bottom: 6px;">Nhận mã vé điện tử</h4>
+        <p style="font-size: 13px; color: #64748B;">Lưu mã vé (HNM-xxxxxx) trong mục "Vé của tôi" để đối chiếu.</p>
+      </div>
+      <div class="hm-step-card">
+        <div class="hm-step-num">4</div>
+        <h4 style="margin-bottom: 6px;">Lên tàu tại nhà ga</h4>
+        <p style="font-size: 13px; color: #64748B;">Xuất trình mã vé tại cổng kiểm soát tự động và lên đúng sân ga.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const stationsData = {
+    "1": <%- JSON.stringify(stations2A) %>,
+    "2": <%- JSON.stringify(stations3) %>
+  };
+
+  function updateQuickStations() {
+    const lineId = document.getElementById('quickLineSelect').value;
+    const list = stationsData[lineId] || [];
+    const fromSel = document.getElementById('quickFromSelect');
+    const toSel = document.getElementById('quickToSelect');
+
+    fromSel.innerHTML = '';
+    toSel.innerHTML = '';
+
+    list.forEach((st, idx) => {
+      const opt1 = document.createElement('option');
+      opt1.value = st.id;
+      opt1.textContent = `${st.station_order}. ${st.name}`;
+      fromSel.appendChild(opt1);
+
+      const opt2 = document.createElement('option');
+      opt2.value = st.id;
+      opt2.textContent = `${st.station_order}. ${st.name}`;
+      if (idx === list.length - 1) opt2.selected = true;
+      toSel.appendChild(opt2);
+    });
+  }
+
+  function showRouteTab(route) {
+    const p2A = document.getElementById('panelRoute2A');
+    const p3 = document.getElementById('panelRoute3');
+    const b2A = document.getElementById('btnTab2A');
+    const b3 = document.getElementById('btnTab3');
+
+    if (route === '2A') {
+      p2A.style.display = 'grid';
+      p3.style.display = 'none';
+      b2A.className = 'hm-tab-btn active-2a';
+      b3.className = 'hm-tab-btn';
+    } else {
+      p2A.style.display = 'none';
+      p3.style.display = 'grid';
+      b2A.className = 'hm-tab-btn';
+      b3.className = 'hm-tab-btn active-3';
+    }
+  }
+
+  updateQuickStations();
+</script>
+
+<%- include('../partials/footer') %>

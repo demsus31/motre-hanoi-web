@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+
+<div class="hm-container" style="margin-top: 32px;">
+  <div class="hm-card" style="max-width: 580px; margin: 0 auto;">
+    <h2 class="hm-section-title">Đặt vé thành công!</h2>
+    <p style="margin-bottom: 12px;">Vé điện tử của bạn đã được khởi tạo trên hệ thống Hanoi Motre:</p>
+    <table class="hm-table">
+      <tr>
+        <th>Mã vé điện tử</th>
+        <td><strong style="color: #008B45; font-size: 16px;"><%= ticket.ticket_code %></strong></td>
+      </tr>
+      <tr>
+        <th>Tuyến Motre</th>
+        <td><%= ticket.line_name %></td>
+      </tr>
+      <tr>
+        <th>Hành trình</th>
+        <td><%= ticket.from_station_name %> &rarr; <%= ticket.to_station_name %></td>
+      </tr>
+      <tr>
+        <th>Loại vé</th>
+        <td><%= ticket.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %></td>
+      </tr>
+      <tr>
+        <th>Số lượng</th>
+        <td><%= ticket.quantity %> vé</td>
+      </tr>
+      <tr>
+        <th>Tổng tiền</th>
+        <td><strong><%= ticket.total_price.toLocaleString('vi-VN') %> VNĐ</strong></td>
+      </tr>
+      <tr>
+        <th>Trạng thái</th>
+        <td><span class="hm-badge-active"><%= ticket.status %></span></td>
+      </tr>
+    </table>
+    <div style="margin-top: 18px; display: flex; gap: 10px;">
+      <a href="/my-tickets" class="hm-btn">Xem vé của tôi</a>
+      <a href="/booking" class="hm-btn hm-btn-outline">Đặt thêm vé khác</a>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
