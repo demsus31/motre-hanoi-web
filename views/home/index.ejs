@@ -201,6 +201,47 @@
       </div>
     </div>
   </section>
+
+  <!-- 6. THONG BAO VAN HANH & TIN TUC HANOI MOTRE -->
+  <section class="hm-section" style="padding-top: 8px;">
+    <h2 class="hm-section-title">Thông báo vận hành & Tin tức</h2>
+    <p class="hm-section-desc">Cập nhật mới nhất về lịch chạy tàu và quy định phục vụ hành khách của Hanoi Motre.</p>
+
+    <div class="hm-grid-3">
+      <% newsList.forEach(item => { %>
+        <article class="hm-news-card">
+          <div>
+            <div class="hm-news-meta">
+              <span class="hm-news-tag"><%= item.tag %></span>
+              <span style="color: #64748B;"><%= item.date %></span>
+            </div>
+            <h4 style="color: #1E293B; margin-bottom: 8px; font-size: 15.5px;"><%= item.title %></h4>
+            <p style="font-size: 13.5px; color: #475569;"><%= item.summary %></p>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- 7. CAU HOI THUONG GAP (FAQ) -->
+  <section class="hm-section" style="padding-top: 8px;">
+    <h2 class="hm-section-title">Câu hỏi thường gặp (FAQ)</h2>
+    <p class="hm-section-desc">Giải đáp nhanh những thắc mắc phổ biến khi đặt vé và đi tàu điện Hanoi Motre.</p>
+
+    <div>
+      <% faqList.forEach((faq, idx) => { %>
+        <div class="hm-faq-item">
+          <button type="button" class="hm-faq-question" onclick="toggleFaq(<%= idx %>)">
+            <span><%= idx + 1 %>. <%= faq.q %></span>
+            <span id="faqIcon-<%= idx %>" style="color: #008B45; font-weight: 800;">+</span>
+          </button>
+          <div id="faqAns-<%= idx %>" class="hm-faq-answer <%= idx === 0 ? 'open' : '' %>">
+            <%= faq.a %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -208,6 +249,14 @@
     "1": <%- JSON.stringify(stations2A) %>,
     "2": <%- JSON.stringify(stations3) %>
   };
+
+  function toggleFaq(idx) {
+    const ans = document.getElementById('faqAns-' + idx);
+    const icon = document.getElementById('faqIcon-' + idx);
+    const isOpen = ans.classList.contains('open');
+    ans.classList.toggle('open');
+    icon.textContent = isOpen ? '+' : '−';
+  }
 
   function updateQuickStations() {
     const lineId = document.getElementById('quickLineSelect').value;
