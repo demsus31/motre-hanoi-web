@@ -38,6 +38,7 @@
         <a href="/booking" class="hm-nav-cta">Mua vé trực tuyến</a>
         <% if (currentUser) { %>
           <a href="/my-tickets" class="<%= currentPath === '/my-tickets' ? 'active' : '' %>">Vé của tôi</a>
+          <a href="/profile" class="<%= currentPath === '/profile' ? 'active' : '' %>">Hồ sơ</a>
           <% if (currentUser.role === 'admin') { %>
             <a href="/admin" class="<%= currentPath === '/admin' ? 'active' : '' %>">Quản trị</a>
           <% } %>
