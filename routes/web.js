@@ -31,6 +31,8 @@ router.post('/my-tickets/:id/cancel', requireLogin, TicketController.cancelTicke
 
 // 5. Quản trị Admin (TV4 - feature/admin-panel)
 router.get('/admin', requireAdmin, AdminController.dashboard);
+router.post('/admin/stations', requireAdmin, AdminController.createStation);
+router.post('/admin/stations/:id/update', requireAdmin, AdminController.updateStation);
 router.post('/admin/stations/:id/toggle', requireAdmin, AdminController.toggleStation);
 
 module.exports = router;
