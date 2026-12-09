@@ -18,6 +18,8 @@ router.post('/login', AuthController.login);
 router.get('/register', AuthController.showRegister);
 router.post('/register', AuthController.register);
 router.get('/logout', AuthController.logout);
+router.get('/profile', requireLogin, AuthController.showProfile);
+router.post('/profile/password', requireLogin, AuthController.changePassword);
 
 // 3. Đặt vé trực tuyến (TV3 - feature/booking-tdd)
 router.get('/booking', requireLogin, BookingController.showBookingForm);

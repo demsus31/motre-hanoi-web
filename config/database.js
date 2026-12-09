@@ -1,6 +1,7 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
+const { hashPassword, isHashed } = require('../utils/password');
 
 const dbDir = path.join(__dirname, '..', 'database');
 if (!fs.existsSync(dbDir)) {
@@ -100,16 +101,24 @@ async function initDatabase() {
   `);
 
   // Seed tai khoan mac dinh
-  const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
+    const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
   if (!adminExists) {
     await runAsync(
       "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-      ['admin', '123456', 'Quản trị viên Hanoi Motre', 'admin']
+      ['admin', hashPassword('123456'), 'Quản trị viên Hanoi Motre', 'admin']
     );
     await runAsync(
       "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-      ['khachhang', '123456', 'Nguyễn Văn An', 'customer']
+      ['khachhang', hashPassword('123456'), 'Nguyễn Văn An', 'customer']
     );
+  }
+
+  // Chuyển mật khẩu cũ (plain text) sang dạng hash nếu có
+  const allUsers = await allAsync("SELECT id, password FROM users");
+  for (const u of allUsers) {
+    if (!isHashed(u.password)) {
+      await runAsync("UPDATE users SET password = ? WHERE id = ?", [hashPassword(u.password), u.id]);
+    }
   }
 
   // Seed 2 tuyen Motre Ha Noi
