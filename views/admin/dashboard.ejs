@@ -150,6 +150,9 @@
               <form method="POST" action="/admin/stations/<%= st.id %>/toggle">
                 <button type="submit" class="hm-btn" style="padding: 5px 10px; font-size: 12px;">Đổi trạng thái</button>
               </form>
+              <form method="POST" action="/admin/stations/<%= st.id %>/delete" onsubmit="return confirm('Bạn có chắc muốn xóa ga <%= st.code %> - <%= st.name %> không?');">
+                <button type="submit" class="hm-btn" style="padding: 5px 10px; font-size: 12px; background: #dc2626;">Xóa ga</button>
+              </form>
             </td>
           </tr>
         <% }) %>
