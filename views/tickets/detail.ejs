@@ -1,0 +1,372 @@
+<%- include('../partials/header') %>
+<%
+  const tk = (typeof ticket !== 'undefined' && ticket) ? ticket : {};
+  const sessionUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+
+  function cleanText(val, fallback) {
+    if (val === null || val === undefined) return fallback;
+    const str = String(val).trim();
+    return str ? str : fallback;
+  }
+
+  function safeColorHex(hex) {
+    return (typeof hex === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(hex.trim())) ? hex.trim() : '#008B45';
+  }
+
+  const rawCode = cleanText(tk.ticket_code, '');
+  const hasValidCode = Boolean(rawCode);
+  const safeCode = rawCode || (tk.id ? ('#' + tk.id) : 'Chưa có mã vé');
+  const safeStatus = cleanText(tk.status, 'Chưa xác định');
+  const isActive = safeStatus === 'ACTIVE';
+
+  const safeFullName = cleanText(tk.full_name, sessionUser ? cleanText(sessionUser.full_name, 'Khách hàng') : 'Khách hàng');
+  const safeUsername = cleanText(tk.username, sessionUser ? cleanText(sessionUser.username, '') : '');
+
+  const safeLineName = cleanText(tk.line_name, tk.line_code ? ('Tuyến ' + tk.line_code) : 'Chưa rõ tuyến');
+  const rawFromName = cleanText(tk.from_station_name, '');
+  const hasRealFromStation = Boolean(rawFromName && rawFromName !== 'Chưa rõ ga đi');
+  const safeFromName = rawFromName || 'Chưa rõ ga đi';
+  const safeFromCode = cleanText(tk.from_station_code, '');
+
+  const safeToName = cleanText(tk.to_station_name, 'Chưa rõ ga đến');
+  const safeToCode = cleanText(tk.to_station_code, '');
+
+  function formatDetailTicketType(type) {
+    if (type === 'DAY') return 'Vé ngày (không giới hạn lượt trong ngày)';
+    if (type === 'SINGLE') return 'Vé lượt (1 chiều)';
+    return cleanText(type, 'Chưa xác định');
+  }
+
+  function formatDetailQty(val) {
+    if (val === null || val === undefined || typeof val === 'boolean' || typeof val === 'object') return 'Chưa cập nhật';
+    if (typeof val === 'string' && val.trim() === '') return 'Chưa cập nhật';
+    const num = Number(val);
+    return (Number.isInteger(num) && num > 0) ? (num + ' vé') : 'Chưa cập nhật';
+  }
+
+  function formatDetailPrice(val) {
+    if (val === null || val === undefined || typeof val === 'boolean' || typeof val === 'object') return 'Chưa cập nhật';
+    if (typeof val === 'string' && val.trim() === '') return 'Chưa cập nhật';
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return 'Chưa cập nhật';
+    return num.toLocaleString('vi-VN') + ' VNĐ';
+  }
+
+  function formatDateInHanoi(d) {
+    try {
+      return d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    } catch (e) {
+      return d.toLocaleString('vi-VN');
+    }
+  }
+
+  function formatDetailDate(raw) {
+    if (!raw) return 'Chưa cập nhật';
+    if (raw instanceof Date) {
+      return Number.isNaN(raw.getTime()) ? 'Chưa cập nhật' : formatDateInHanoi(raw);
+    }
+    const str = String(raw).trim();
+    if (!str) return 'Chưa cập nhật';
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(str)
+      ? str.replace(' ', 'T') + 'Z'
+      : str;
+    const d = new Date(normalized);
+    return Number.isNaN(d.getTime()) ? 'Chưa cập nhật' : formatDateInHanoi(d);
+  }
+
+  let stampText = 'VÉ KHÔNG CÒN HIỆU LỰC';
+  if (safeStatus === 'CANCELLED') {
+    stampText = 'VÉ ĐÃ HỦY - HẾT HIỆU LỰC';
+  } else if (safeStatus === 'USED') {
+    stampText = 'VÉ ĐÃ SỬ DỤNG - HẾT HIỆU LỰC';
+  }
+%>
+
+<div class="hm-container" style="margin-top: 32px;">
+  <div style="margin-bottom: 14px;">
+    <a href="/my-tickets" class="hm-btn hm-btn-outline" style="padding: 7px 14px; font-size: 13px;">
+      &larr; Quay lại danh sách vé
+    </a>
+  </div>
+
+  <% if (typeof message !== 'undefined' && message) { %>
+    <div class="hm-alert-info"><%= message %></div>
+  <% } %>
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="hm-alert-error"><%= error %></div>
+  <% } %>
+
+  <div class="hm-grid-2" style="align-items: start;">
+    <!-- Thông tin chi tiết hành trình -->
+    <div class="hm-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+        <h2 class="hm-section-title" style="margin-bottom: 0;">Chi tiết vé điện tử</h2>
+        <% if (isActive) { %>
+          <span class="hm-badge-active">Chưa sử dụng (ACTIVE)</span>
+        <% } else if (safeStatus === 'CANCELLED') { %>
+          <span class="hm-badge-cancelled">Đã hủy (CANCELLED)</span>
+        <% } else if (safeStatus === 'USED') { %>
+          <span class="hm-badge-cancelled">Đã sử dụng (USED)</span>
+        <% } else { %>
+          <span class="hm-badge-cancelled"><%= safeStatus %></span>
+        <% } %>
+      </div>
+
+      <table class="hm-table">
+        <tr>
+          <th style="width: 38%;">Mã vé điện tử</th>
+          <td><strong style="color: #008B45; font-size: 16px;"><%= safeCode %></strong></td>
+        </tr>
+        <tr>
+          <th>Hành khách</th>
+          <td><%= safeFullName %><% if (safeUsername) { %> (<%= safeUsername %>)<% } %></td>
+        </tr>
+        <tr>
+          <th>Tuyến Motre</th>
+          <td>
+            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: <%= safeColorHex(tk.color_hex) %>; margin-right: 4px;"></span>
+            <strong><%= safeLineName %></strong>
+          </td>
+        </tr>
+        <tr>
+          <th>Ga đi</th>
+          <td><strong><%= safeFromName %></strong><% if (safeFromCode) { %> (<%= safeFromCode %>)<% } %></td>
+        </tr>
+        <tr>
+          <th>Ga đến</th>
+          <td><strong><%= safeToName %></strong><% if (safeToCode) { %> (<%= safeToCode %>)<% } %></td>
+        </tr>
+        <tr>
+          <th>Loại vé</th>
+          <td><%= formatDetailTicketType(tk.ticket_type) %></td>
+        </tr>
+        <tr>
+          <th>Số lượng</th>
+          <td><%= formatDetailQty(tk.quantity) %></td>
+        </tr>
+        <tr>
+          <th>Tổng tiền</th>
+          <td><strong style="color: #006B35; font-size: 16px;"><%= formatDetailPrice(tk.total_price) %></strong></td>
+        </tr>
+        <tr>
+          <th>Thời gian đặt</th>
+          <td><%= formatDetailDate(tk.created_at) %></td>
+        </tr>
+      </table>
+
+      <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="hm-btn hm-btn-blue" onclick="window.print()">In / Lưu vé</button>
+        <% if (isActive && tk.id) { %>
+          <button type="button" class="hm-btn hm-btn-danger" onclick="openDetailCancelModal()">Hủy vé này</button>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Khung mã QR soát vé tại cổng -->
+    <div class="hm-card" style="text-align: center;">
+      <h3 style="color: #006B35; margin-bottom: 6px; font-size: 18px;">Mã QR Soát Vé Tại Cổng</h3>
+      <p style="font-size: 13px; color: #64748B; margin-bottom: 18px;">
+        <% if (hasRealFromStation) { %>
+          Xuất trình mã QR bên dưới tại cổng kiểm soát vé tự động (<strong><%= safeFromName %></strong>).
+        <% } else { %>
+          Xuất trình mã QR bên dưới tại cổng kiểm soát vé tự động ở nhà ga xuất phát.
+        <% } %>
+      </p>
+
+      <div style="display: inline-block; padding: 18px; background: #fff; border: 2px dashed <%= isActive && hasValidCode ? '#008B45' : '#DC2626' %>; border-radius: 12px; position: relative;">
+        <% if (hasValidCode) { %>
+          <div id="qrContainer" data-code="<%= rawCode %>" style="<%= !isActive ? 'opacity: 0.28;' : '' %>"></div>
+        <% } else { %>
+          <div style="width: 168px; height: 168px; display: flex; align-items: center; justify-content: center; color: #991B1B; font-size: 13px; font-weight: 600; padding: 12px; <%= !isActive ? 'opacity: 0.35;' : '' %>">
+            Chưa có mã vé định danh để tạo mã QR
+          </div>
+        <% } %>
+        <% if (!isActive) { %>
+          <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;">
+            <span style="background: #DC2626; color: #fff; padding: 6px 14px; border-radius: 6px; font-weight: 800; font-size: 13px; transform: rotate(-12deg);">
+              <%= stampText %>
+            </span>
+          </div>
+        <% } %>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div style="font-size: 18px; font-weight: 800; letter-spacing: 1.5px; color: #1E293B;">
+          <%= safeCode %>
+        </div>
+        <div style="font-size: 12.5px; color: #64748B; margin-top: 4px;">
+          Hành trình: <%= safeFromName %> &rarr; <%= safeToName %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (isActive && tk.id) { %>
+  <!-- Modal xác nhận lý do hủy vé -->
+  <div id="detailCancelModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
+    <div class="hm-card" style="max-width: 460px; width: 100%; margin-bottom: 0;">
+      <h3 style="color: #991B1B; margin-bottom: 8px; font-size: 18px;">Xác nhận hủy vé <%= safeCode %></h3>
+      <p style="font-size: 13.5px; color: #475569; margin-bottom: 14px;">
+        Hành trình: <strong><%= safeFromName %> &rarr; <%= safeToName %></strong>. Thao tác hủy vé không thể hoàn tác.
+      </p>
+
+      <form id="detailCancelForm" method="POST" action="/my-tickets/<%= encodeURIComponent(tk.id) %>/cancel">
+        <input type="hidden" name="return_to" value="detail" />
+        <div class="hm-form-group">
+          <label for="detailReasonSelect">Lý do hủy vé <span style="color: #DC2626;">*</span></label>
+          <select id="detailReasonSelect" name="cancel_reason_option" onchange="handleDetailReasonChange()" required>
+            <option value="">-- Chọn lý do hủy vé --</option>
+            <option value="Thay đổi lịch trình di chuyển">Thay đổi lịch trình di chuyển</option>
+            <option value="Đặt nhầm ga đi hoặc ga đến">Đặt nhầm ga đi hoặc ga đến</option>
+            <option value="Đặt nhầm loại vé hoặc số lượng">Đặt nhầm loại vé hoặc số lượng</option>
+            <option value="OTHER">Lý do khác...</option>
+          </select>
+        </div>
+
+        <div class="hm-form-group" id="detailCustomReasonGroup" style="display: none;">
+          <label for="detailCustomReasonInput">Nhập lý do cụ thể <span style="color: #DC2626;">*</span></label>
+          <input type="text" id="detailCustomReasonInput" name="cancel_reason_custom" placeholder="Nhập lý do hủy vé..." maxlength="200" />
+        </div>
+
+        <input type="hidden" name="cancel_reason" id="detailReasonFinal" />
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+          <button type="button" class="hm-btn hm-btn-outline" onclick="closeDetailCancelModal()">Đóng</button>
+          <button type="submit" id="detailCancelSubmitBtn" class="hm-btn hm-btn-danger">Xác nhận hủy vé</button>
+        </div>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<script>
+  // Sinh mã QR SVG minh họa ổn định theo mã vé (deterministic matrix 21x21, DOM-safe chống XSS)
+  (function renderTicketQr() {
+    const container = document.getElementById('qrContainer');
+    if (!container) return;
+    const code = (container.getAttribute('data-code') || '').trim();
+    if (!code) return;
+    const size = 21;
+    const cell = 8;
+
+    function isFinder(r, c) {
+      const inTopLeft = r < 7 && c < 7;
+      const inTopRight = r < 7 && c >= size - 7;
+      const inBottomLeft = r >= size - 7 && c < 7;
+      if (!inTopLeft && !inTopRight && !inBottomLeft) return null;
+
+      const lr = r >= size - 7 ? r - (size - 7) : r;
+      const lc = c >= size - 7 ? c - (size - 7) : c;
+      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+      return false;
+    }
+
+    let hash = 2166136261;
+    for (let i = 0; i < code.length; i++) {
+      hash ^= code.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const totalPx = size * cell;
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('width', String(totalPx));
+    svg.setAttribute('height', String(totalPx));
+    svg.setAttribute('viewBox', '0 0 ' + totalPx + ' ' + totalPx);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Mã QR vé ' + code);
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const finder = isFinder(r, c);
+        let filled = false;
+        if (finder !== null) {
+          filled = finder;
+        } else if (r === 7 || c === 7) {
+          filled = false;
+        } else {
+          const seed = Math.imul(hash ^ (r * 31 + c), 2654435761) >>> 0;
+          filled = (seed & 1) === 1;
+        }
+        if (filled) {
+          const rect = document.createElementNS(svgNs, 'rect');
+          rect.setAttribute('x', String(c * cell));
+          rect.setAttribute('y', String(r * cell));
+          rect.setAttribute('width', String(cell));
+          rect.setAttribute('height', String(cell));
+          rect.setAttribute('fill', '#0F172A');
+          svg.appendChild(rect);
+        }
+      }
+    }
+
+    container.textContent = '';
+    container.appendChild(svg);
+  })();
+
+  function openDetailCancelModal() {
+    const modal = document.getElementById('detailCancelModal');
+    if (!modal) return;
+    const submitBtn = document.getElementById('detailCancelSubmitBtn');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Xác nhận hủy vé';
+    }
+    modal.style.display = 'flex';
+  }
+  function closeDetailCancelModal() {
+    const modal = document.getElementById('detailCancelModal');
+    if (modal) modal.style.display = 'none';
+  }
+  function handleDetailReasonChange() {
+    const select = document.getElementById('detailReasonSelect');
+    const group = document.getElementById('detailCustomReasonGroup');
+    const input = document.getElementById('detailCustomReasonInput');
+    if (select.value === 'OTHER') {
+      group.style.display = 'block';
+      input.required = true;
+    } else {
+      group.style.display = 'none';
+      input.required = false;
+    }
+  }
+
+  const detailModal = document.getElementById('detailCancelModal');
+  if (detailModal) {
+    detailModal.addEventListener('click', function (e) {
+      if (e.target === this) {
+        closeDetailCancelModal();
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && detailModal.style.display === 'flex') {
+        closeDetailCancelModal();
+      }
+    });
+  }
+
+  const detailForm = document.getElementById('detailCancelForm');
+  if (detailForm) {
+    detailForm.addEventListener('submit', function (e) {
+      const select = document.getElementById('detailReasonSelect');
+      const input = document.getElementById('detailCustomReasonInput');
+      const finalInput = document.getElementById('detailReasonFinal');
+      const reason = select.value === 'OTHER' ? input.value.trim() : select.value.trim();
+      if (!reason) {
+        e.preventDefault();
+        alert('Vui lòng chọn hoặc nhập lý do hủy vé.');
+        return;
+      }
+      finalInput.value = reason;
+      const submitBtn = document.getElementById('detailCancelSubmitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang xử lý...';
+      }
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>
