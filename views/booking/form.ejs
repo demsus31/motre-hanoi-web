@@ -59,9 +59,136 @@
         <input type="number" name="quantity" value="1" min="1" max="20" required />
       </div>
 
-      <button type="submit" class="hm-btn" style="width: 100%;">Xác nhận đặt vé</button>
+      <div class="hm-form-group">
+        <label>6. Ngày đi</label>
+        <input
+          type="date"
+          id="travel-date-input"
+          name="travel_date"
+          value="<%= typeof preTravelDate !== 'undefined' && preTravelDate ? preTravelDate : '' %>"
+          required
+        />
+      </div>
+
+      <div class="hm-form-group">
+        <label>7. Phương thức thanh toán</label>
+        <select name="payment_method" required>
+          <option value="MoMo" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'MoMo') ? 'selected' : '' %>>MoMo</option>
+          <option value="Thẻ nội địa" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Thẻ nội địa') ? 'selected' : '' %>>Thẻ nội địa</option>
+          <option value="Tiền mặt" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Tiền mặt') ? 'selected' : '' %>>Tiền mặt</option>
+        </select>
+      </div>
+      <div class="hm-card" id="realtime-price-box" style="padding: 14px; margin-bottom: 16px; background: #f8fafc;">
+        <div id="price-warning" class="hm-alert-error" style="display: none; margin-bottom: 10px;"></div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+          <span>Số trạm đi qua:</span>
+          <strong id="rt-stations">-</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+          <span>Đơn giá:</span>
+          <strong id="rt-unit-price">0đ</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 1.05em;">
+          <span>Tổng tiền dự kiến:</span>
+          <strong id="rt-total-price">0đ</strong>
+        </div>
+      </div>
+
+      <button type="submit" id="submit-booking-btn" class="hm-btn" style="width: 100%;">Xác nhận đặt vé</button>
     </form>
   </div>
 </div>
+<script>
+  (function () {
+    const fromSelect = document.querySelector('select[name="from_station_id"]');
+    const toSelect = document.querySelector('select[name="to_station_id"]');
+    const typeSelect = document.querySelector('select[name="ticket_type"]');
+    const qtyInput = document.querySelector('input[name="quantity"]');
 
+    const stationsEl = document.getElementById('rt-stations');
+    const unitPriceEl = document.getElementById('rt-unit-price');
+    const totalPriceEl = document.getElementById('rt-total-price');
+    const warningEl = document.getElementById('price-warning');
+    const submitBtn = document.getElementById('submit-booking-btn');
+
+    function parseStationOrder(optionEl) {
+      if (!optionEl) return 0;
+      const match = optionEl.textContent.match(/Trạm\s+(\d+)/i);
+      return match ? parseInt(match[1], 10) : 0;
+    }
+
+    function formatVnd(amount) {
+      return Number(amount || 0).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function updateRealtimePrice() {
+      const fromOrder = parseStationOrder(fromSelect.options[fromSelect.selectedIndex]);
+      const toOrder = parseStationOrder(toSelect.options[toSelect.selectedIndex]);
+      const ticketType = typeSelect.value;
+      const qty = parseInt(qtyInput.value, 10);
+
+      warningEl.style.display = 'none';
+      warningEl.textContent = '';
+      submitBtn.disabled = false;
+
+      if (!Number.isInteger(qty) || qty < 1) {
+        stationsEl.textContent = '-';
+        unitPriceEl.textContent = '0đ';
+        totalPriceEl.textContent = '0đ';
+        return;
+      }
+
+      if (ticketType === 'DAY') {
+        const unitPrice = 30000;
+        stationsEl.textContent = 'Không giới hạn';
+        unitPriceEl.textContent = formatVnd(unitPrice);
+        totalPriceEl.textContent = formatVnd(unitPrice * qty);
+        return;
+      }
+
+      const distance = Math.abs(toOrder - fromOrder);
+      stationsEl.textContent = distance + ' trạm';
+
+      if (fromOrder === toOrder || distance === 0) {
+        warningEl.textContent = 'Ga đi và ga đến không được trùng nhau.';
+        warningEl.style.display = 'block';
+        unitPriceEl.textContent = '0đ';
+        totalPriceEl.textContent = '0đ';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      let unitPrice = 8000;
+      if (distance >= 8) {
+        unitPrice = 15000;
+      } else if (distance >= 4) {
+        unitPrice = 10000;
+      }
+
+      unitPriceEl.textContent = formatVnd(unitPrice);
+      totalPriceEl.textContent = formatVnd(unitPrice * qty);
+    }
+
+    [fromSelect, toSelect, typeSelect, qtyInput].forEach((el) => {
+      if (el) {
+        el.addEventListener('change', updateRealtimePrice);
+        el.addEventListener('input', updateRealtimePrice);
+      }
+    });
+
+    updateRealtimePrice();
+    const dateInput = document.getElementById('travel-date-input');
+    if (dateInput) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      dateInput.min = todayStr;
+      if (!dateInput.value || dateInput.value < todayStr) {
+        dateInput.value = todayStr;
+      }
+    }
+  })();
+</script>
 <%- include('../partials/footer') %>

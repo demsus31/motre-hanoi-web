@@ -1,11 +1,33 @@
 const { runAsync, getAsync, allAsync } = require('../config/database');
 
 class TicketModel {
-  static async createTicket({ ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price }) {
+  static async createTicket({
+    ticket_code,
+    user_id,
+    line_id,
+    from_station_id,
+    to_station_id,
+    ticket_type,
+    quantity,
+    total_price,
+    travel_date = null,
+    payment_method = 'Tiền mặt'
+  }) {
     const result = await runAsync(
-      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
-      [ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price]
+      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, travel_date, payment_method, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+      [
+        ticket_code,
+        user_id,
+        line_id,
+        from_station_id,
+        to_station_id,
+        ticket_type,
+        quantity,
+        total_price,
+        travel_date,
+        payment_method
+      ]
     );
     return result.id;
   }

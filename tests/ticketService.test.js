@@ -29,5 +29,29 @@ describe('Unit Test - TicketService (Hanoi Motre)', () => {
     expect(TicketService.canCancelTicket({ status: 'USED' })).toBe(false);
   });
 
-  // TODO (TV5 - feature/unit-tests): Bổ sung thêm các ca kiểm thử biên (số lượng <= 0, loại vé sai, vé null...)
+  test('TDD - Báo lỗi khi đặt vượt quá 20 vé mỗi lần', () => {
+    expect(() => {
+      TicketService.calculateTicketPrice(1, 3, 'SINGLE', 21);
+    }).toThrow('Số lượng vé tối đa là 20');
+  });
+
+  test('TDD - Kiểm tra ngày đi hợp lệ (hôm nay và tương lai hợp lệ, quá khứ hoặc sai định dạng không hợp lệ)', () => {
+    const formatLocalYmd = (dateObj) => {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+
+    const now = new Date();
+    const today = formatLocalYmd(now);
+    const tomorrow = formatLocalYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+    const yesterday = formatLocalYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+
+    expect(TicketService.isValidTravelDate(today)).toBe(true);
+    expect(TicketService.isValidTravelDate(tomorrow)).toBe(true);
+    expect(TicketService.isValidTravelDate(yesterday)).toBe(false);
+    expect(TicketService.isValidTravelDate('')).toBe(false);
+    expect(TicketService.isValidTravelDate('2020/01/01')).toBe(false);
+  });
 });

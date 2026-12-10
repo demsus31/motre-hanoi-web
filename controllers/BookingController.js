@@ -18,15 +18,44 @@ class BookingController {
       preFrom: req.query.from_station_id || '',
       preTo: req.query.to_station_id || '',
       preType: req.query.ticket_type || 'SINGLE',
+      preTravelDate: req.query.travel_date || '',
+      prePaymentMethod: req.query.payment_method || 'MoMo',
       error: null
     });
   }
 
   static async bookTicket(req, res) {
+    const {
+      line_id,
+      from_station_id,
+      to_station_id,
+      ticket_type,
+      quantity,
+      travel_date,
+      payment_method
+    } = req.body;
+
     try {
-      const { line_id, from_station_id, to_station_id, ticket_type, quantity } = req.body;
       const lineId = parseInt(line_id, 10) || 1;
       const qty = parseInt(quantity, 10) || 1;
+      const chosenPayment = payment_method || 'Tiền mặt';
+
+      if (!TicketService.isValidTravelDate(travel_date)) {
+        const lines = await LineModel.getAllLines();
+        const stations = await StationModel.getActiveStationsByLine(lineId);
+        return res.render('booking/form', {
+          title: 'Đặt vé trực tuyến - Hanoi Motre',
+          lines,
+          stations,
+          selectedLineId: lineId,
+          preFrom: from_station_id,
+          preTo: to_station_id,
+          preType: ticket_type,
+          preTravelDate: travel_date || '',
+          prePaymentMethod: chosenPayment,
+          error: 'Ngày đi không hợp lệ. Vui lòng chọn từ hôm nay trở đi.'
+        });
+      }
 
       const fromStation = await StationModel.getStationById(from_station_id);
       const toStation = await StationModel.getStationById(to_station_id);
@@ -42,6 +71,8 @@ class BookingController {
           preFrom: from_station_id,
           preTo: to_station_id,
           preType: ticket_type,
+          preTravelDate: travel_date || '',
+          prePaymentMethod: chosenPayment,
           error: 'Vui lòng chọn Ga đi và Ga đến hợp lệ trên cùng một tuyến!'
         });
       }
@@ -62,7 +93,9 @@ class BookingController {
         to_station_id: toStation.id,
         ticket_type,
         quantity: qty,
-        total_price: totalPrice
+        total_price: totalPrice,
+        travel_date,
+        payment_method: chosenPayment
       });
 
       const createdTicket = await TicketModel.getTicketById(ticketId);
@@ -72,16 +105,18 @@ class BookingController {
       });
     } catch (err) {
       const lines = await LineModel.getAllLines();
-      const lineId = parseInt(req.body.line_id, 10) || 1;
+      const lineId = parseInt(line_id, 10) || 1;
       const stations = await StationModel.getActiveStationsByLine(lineId);
       res.render('booking/form', {
         title: 'Đặt vé trực tuyến - Hanoi Motre',
         lines,
         stations,
         selectedLineId: lineId,
-        preFrom: req.body.from_station_id || '',
-        preTo: req.body.to_station_id || '',
-        preType: req.body.ticket_type || 'SINGLE',
+        preFrom: from_station_id || '',
+        preTo: to_station_id || '',
+        preType: ticket_type || 'SINGLE',
+        preTravelDate: travel_date || '',
+        prePaymentMethod: payment_method || 'Tiền mặt',
         error: err.message
       });
     }
