@@ -27,6 +27,7 @@ router.post("/booking", requireLogin, BookingController.bookTicket);
 
 // 4. Lịch sử đặt vé & Hủy vé (TV2 - feature/history-cancel)
 router.get("/my-tickets", requireLogin, TicketController.myTickets);
+router.get("/my-tickets/:id", requireLogin, TicketController.ticketDetail);
 router.post(
   "/my-tickets/:id/cancel",
   requireLogin,

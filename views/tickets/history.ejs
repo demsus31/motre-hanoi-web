@@ -1,58 +1,396 @@
 <%- include('../partials/header') %>
+<%
+  const ticketList = Array.isArray(typeof tickets !== 'undefined' ? tickets : null) ? tickets : [];
+  const allowedStatuses = ['ALL', 'ACTIVE', 'CANCELLED', 'USED'];
+  const normalizedStatusParam = (typeof status === 'string') ? status.trim().toUpperCase() : 'ALL';
+  const currentStatus = allowedStatuses.includes(normalizedStatusParam) ? normalizedStatusParam : 'ALL';
+  const currentSearch = typeof search === 'string' ? search : '';
+  const safeCounts = {
+    total: (typeof counts !== 'undefined' && counts && Number.isFinite(Number(counts.total))) ? Number(counts.total) : 0,
+    active: (typeof counts !== 'undefined' && counts && Number.isFinite(Number(counts.active))) ? Number(counts.active) : 0,
+    cancelled: (typeof counts !== 'undefined' && counts && Number.isFinite(Number(counts.cancelled))) ? Number(counts.cancelled) : 0,
+    used: (typeof counts !== 'undefined' && counts && Number.isFinite(Number(counts.used))) ? Number(counts.used) : 0
+  };
+  const isFiltering = Boolean(currentSearch || currentStatus !== 'ALL');
+
+  function parseValidId(raw) {
+    if (typeof raw === 'number') {
+      return (Number.isSafeInteger(raw) && raw > 0) ? raw : null;
+    }
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!/^\d+$/.test(trimmed)) return null;
+      const parsed = Number(trimmed);
+      return (Number.isSafeInteger(parsed) && parsed > 0) ? parsed : null;
+    }
+    return null;
+  }
+
+  function cleanText(val, fallback) {
+    if (val === null || val === undefined) return fallback;
+    const str = String(val).trim();
+    return str ? str : fallback;
+  }
+
+  function safeColorHex(hex) {
+    return (typeof hex === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(hex.trim())) ? hex.trim() : '#008B45';
+  }
+
+  function formatTicketType(type) {
+    const raw = cleanText(type, '');
+    const upper = raw.toUpperCase();
+    if (upper === 'DAY') return 'Vé ngày';
+    if (upper === 'SINGLE') return 'Vé lượt';
+    return raw || 'Chưa xác định';
+  }
+
+  function formatTicketQty(val) {
+    if (val === null || val === undefined || typeof val === 'boolean' || typeof val === 'object') return '-';
+    if (typeof val === 'string' && val.trim() === '') return '-';
+    const num = Number(val);
+    return (Number.isInteger(num) && num > 0) ? String(num) : '-';
+  }
+
+  function formatTicketPrice(val) {
+    if (val === null || val === undefined || typeof val === 'boolean' || typeof val === 'object') return 'Chưa cập nhật';
+    if (typeof val === 'string' && val.trim() === '') return 'Chưa cập nhật';
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return 'Chưa cập nhật';
+    return num.toLocaleString('vi-VN') + ' đ';
+  }
+
+  function formatDateInHanoi(d) {
+    try {
+      return d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    } catch (e) {
+      return d.toLocaleString('vi-VN');
+    }
+  }
+
+  function formatTicketDate(raw) {
+    if (!raw) return '-';
+    if (raw instanceof Date) {
+      return Number.isNaN(raw.getTime()) ? '-' : formatDateInHanoi(raw);
+    }
+    const str = String(raw).trim();
+    if (!str) return '-';
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(str)
+      ? str.replace(' ', 'T') + 'Z'
+      : str;
+    const d = new Date(normalized);
+    return Number.isNaN(d.getTime()) ? '-' : formatDateInHanoi(d);
+  }
+%>
 
 <div class="hm-container" style="margin-top: 32px;">
   <div class="hm-card">
-    <h2 class="hm-section-title">Lịch sử vé của tôi</h2>
-    <% if (message) { %>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+      <div>
+        <h2 class="hm-section-title" style="margin-bottom: 2px;">Lịch sử vé của tôi</h2>
+        <p class="hm-section-desc" style="margin-bottom: 0;">Quản lý vé điện tử, tra cứu mã QR soát vé và hủy vé chưa sử dụng.</p>
+      </div>
+      <a href="/booking" class="hm-btn">+ Đặt vé mới</a>
+    </div>
+
+    <% if (typeof message !== 'undefined' && message) { %>
       <div class="hm-alert-info"><%= message %></div>
     <% } %>
-    <% if (tickets.length === 0) { %>
-      <p>Bạn chưa có vé nào. <a href="/booking" style="color: #008B45; font-weight: bold;">Đặt vé ngay tại đây</a>.</p>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="hm-alert-error"><%= error %></div>
+    <% } %>
+
+    <!-- Thanh lọc trạng thái & tìm kiếm nhanh -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+      <div class="hm-route-tabs" style="margin-bottom: 0;">
+        <a href="/my-tickets?status=ALL<%= currentSearch ? '&search=' + encodeURIComponent(currentSearch) : '' %>"
+           class="hm-btn <%= currentStatus === 'ALL' ? '' : 'hm-btn-outline' %>"
+           style="padding: 7px 14px; font-size: 13px;">
+          Tất cả (<%= safeCounts.total %>)
+        </a>
+        <a href="/my-tickets?status=ACTIVE<%= currentSearch ? '&search=' + encodeURIComponent(currentSearch) : '' %>"
+           class="hm-btn <%= currentStatus === 'ACTIVE' ? '' : 'hm-btn-outline' %>"
+           style="padding: 7px 14px; font-size: 13px;">
+          Chưa sử dụng - ACTIVE (<%= safeCounts.active %>)
+        </a>
+        <a href="/my-tickets?status=CANCELLED<%= currentSearch ? '&search=' + encodeURIComponent(currentSearch) : '' %>"
+           class="hm-btn <%= currentStatus === 'CANCELLED' ? '' : 'hm-btn-outline' %>"
+           style="padding: 7px 14px; font-size: 13px;">
+          Đã hủy - CANCELLED (<%= safeCounts.cancelled %>)
+        </a>
+        <% if (safeCounts.used > 0 || currentStatus === 'USED') { %>
+          <a href="/my-tickets?status=USED<%= currentSearch ? '&search=' + encodeURIComponent(currentSearch) : '' %>"
+             class="hm-btn <%= currentStatus === 'USED' ? '' : 'hm-btn-outline' %>"
+             style="padding: 7px 14px; font-size: 13px;">
+            Đã sử dụng - USED (<%= safeCounts.used %>)
+          </a>
+        <% } %>
+      </div>
+
+      <form method="GET" action="/my-tickets" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <input type="hidden" name="status" value="<%= currentStatus %>" />
+        <input
+          type="text"
+          name="search"
+          value="<%= currentSearch %>"
+          placeholder="Tìm mã vé, tên ga, tuyến (VD: HNM-123456)"
+          style="padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; min-width: 240px;"
+        />
+        <button type="submit" class="hm-btn hm-btn-blue" style="padding: 8px 14px; font-size: 13px;">Tìm kiếm</button>
+        <% if (isFiltering) { %>
+          <a href="/my-tickets" class="hm-btn hm-btn-outline" style="padding: 8px 12px; font-size: 13px;">Xóa lọc</a>
+        <% } %>
+      </form>
+    </div>
+
+    <% if (isFiltering && ticketList.length > 0 && safeCounts.total > ticketList.length) { %>
+      <div class="hm-alert-info" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <span>
+          Đang hiển thị <strong><%= ticketList.length %> / <%= safeCounts.total %></strong> vé theo bộ lọc hiện tại.
+        </span>
+        <a href="/my-tickets" style="color: #075985; font-weight: 700; text-decoration: underline;">Xem toàn bộ vé (<%= safeCounts.total %>)</a>
+      </div>
+    <% } %>
+
+    <% if (ticketList.length === 0) { %>
+      <div style="text-align: center; padding: 32px 16px; color: #64748B;">
+        <% if (isFiltering) { %>
+          <p style="margin-bottom: 10px;">
+            Không tìm thấy vé nào phù hợp với điều kiện lọc hiện tại<% if (safeCounts.total > 0) { %> (tài khoản của bạn đang có <strong><%= safeCounts.total %></strong> vé)<% } %>.
+          </p>
+          <a href="/my-tickets" class="hm-btn hm-btn-outline">Xem tất cả vé<%= safeCounts.total > 0 ? ' (' + safeCounts.total + ')' : '' %></a>
+        <% } else { %>
+          <p style="margin-bottom: 10px;">Bạn chưa có vé nào trên hệ thống Hanoi Motre.</p>
+          <a href="/booking" class="hm-btn">Đặt vé ngay tại đây</a>
+        <% } %>
+      </div>
     <% } else { %>
-      <table class="hm-table">
-        <thead>
-          <tr>
-            <th>Mã vé</th>
-            <th>Tuyến</th>
-            <th>Hành trình</th>
-            <th>Loại vé</th>
-            <th>SL</th>
-            <th>Tổng tiền</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% tickets.forEach(t => { %>
+      <div style="overflow-x: auto;">
+        <table class="hm-table">
+          <thead>
             <tr>
-              <td><strong><%= t.ticket_code %></strong></td>
-              <td><%= t.line_name %></td>
-              <td><%= t.from_station_name %> &rarr; <%= t.to_station_name %></td>
-              <td><%= t.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %></td>
-              <td><%= t.quantity %></td>
-              <td><%= t.total_price.toLocaleString('vi-VN') %> đ</td>
-              <td>
-                <% if (t.status === 'ACTIVE') { %>
-                  <span class="hm-badge-active">Chưa sử dụng</span>
-                <% } else { %>
-                  <span class="hm-badge-cancelled">Đã hủy</span>
-                <% } %>
-              </td>
-              <td>
-                <% if (t.status === 'ACTIVE') { %>
-                  <form method="POST" action="/my-tickets/<%= t.id %>/cancel" onsubmit="return confirm('Bạn chắc chắn muốn hủy vé này?');">
-                    <button type="submit" class="hm-btn hm-btn-danger" style="padding: 5px 10px; font-size: 12px;">Hủy vé</button>
-                  </form>
-                <% } else { %>
-                  <span>-</span>
-                <% } %>
-              </td>
+              <th>Mã vé</th>
+              <th>Tuyến</th>
+              <th>Hành trình</th>
+              <th>Loại vé</th>
+              <th>SL</th>
+              <th>Tổng tiền</th>
+              <th>Ngày đặt</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% ticketList.forEach(t => {
+              const rowTicket = t || {};
+              const safeId = parseValidId(rowTicket.id);
+              const safeCode = cleanText(rowTicket.ticket_code, safeId ? ('#' + safeId) : 'Chưa có mã');
+
+              const rawLine = cleanText(rowTicket.line_name, '');
+              const rawLineCode = cleanText(rowTicket.line_code, '');
+              const safeLine = (rawLine && rawLine !== 'Chưa rõ tuyến')
+                ? rawLine
+                : (rawLineCode ? ('Tuyến ' + rawLineCode) : (rawLine || 'Chưa rõ tuyến'));
+
+              const rawFrom = cleanText(rowTicket.from_station_name, '');
+              const rawFromCode = cleanText(rowTicket.from_station_code, '');
+              const safeFrom = (rawFrom && rawFrom !== 'Chưa rõ ga đi')
+                ? rawFrom
+                : (rawFromCode ? ('Ga ' + rawFromCode) : (rawFrom || 'Chưa rõ ga đi'));
+
+              const rawTo = cleanText(rowTicket.to_station_name, '');
+              const rawToCode = cleanText(rowTicket.to_station_code, '');
+              const safeTo = (rawTo && rawTo !== 'Chưa rõ ga đến')
+                ? rawTo
+                : (rawToCode ? ('Ga ' + rawToCode) : (rawTo || 'Chưa rõ ga đến'));
+
+              const rawStatusStr = cleanText(rowTicket.status, '');
+              const upperStatus = rawStatusStr.toUpperCase();
+              const safeStatus = ['ACTIVE', 'CANCELLED', 'USED'].includes(upperStatus)
+                ? upperStatus
+                : (rawStatusStr || 'Chưa xác định');
+            %>
+              <tr>
+                <td>
+                  <% if (safeId) { %>
+                    <a href="/my-tickets/<%= safeId %>" style="color: #008B45; font-weight: 700; text-decoration: none;">
+                      <%= safeCode %>
+                    </a>
+                  <% } else { %>
+                    <strong style="color: #008B45;"><%= safeCode %></strong>
+                  <% } %>
+                </td>
+                <td>
+                  <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: <%= safeColorHex(rowTicket.color_hex) %>; margin-right: 4px;"></span>
+                  <%= safeLine %>
+                </td>
+                <td><%= safeFrom %> &rarr; <%= safeTo %></td>
+                <td><%= formatTicketType(rowTicket.ticket_type) %></td>
+                <td><%= formatTicketQty(rowTicket.quantity) %></td>
+                <td><strong><%= formatTicketPrice(rowTicket.total_price) %></strong></td>
+                <td style="font-size: 12.5px; color: #64748B;">
+                  <%= formatTicketDate(rowTicket.created_at) %>
+                </td>
+                <td>
+                  <% if (safeStatus === 'ACTIVE') { %>
+                    <span class="hm-badge-active">Chưa sử dụng</span>
+                  <% } else if (safeStatus === 'CANCELLED') { %>
+                    <span class="hm-badge-cancelled">Đã hủy</span>
+                  <% } else if (safeStatus === 'USED') { %>
+                    <span class="hm-badge-active" style="background-color: #E0F2FE; color: #075985;">Đã sử dụng</span>
+                  <% } else { %>
+                    <span class="hm-badge-cancelled" style="background-color: #FEF3C7; color: #92400E;"><%= safeStatus %></span>
+                  <% } %>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <% if (safeId) { %>
+                      <a href="/my-tickets/<%= safeId %>" class="hm-btn hm-btn-outline" style="padding: 5px 10px; font-size: 12px;">
+                        Chi tiết & QR
+                      </a>
+                    <% } %>
+                    <% if (safeStatus === 'ACTIVE' && safeId) { %>
+                      <button
+                        type="button"
+                        class="hm-btn hm-btn-danger"
+                        style="padding: 5px 10px; font-size: 12px;"
+                        data-ticket-id="<%= safeId %>"
+                        data-ticket-code="<%= safeCode %>"
+                        data-ticket-route="<%= safeFrom %> → <%= safeTo %>"
+                        onclick="openCancelModalFromBtn(this)"
+                      >
+                        Hủy vé
+                      </button>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     <% } %>
   </div>
 </div>
+
+<!-- Modal xác nhận lý do hủy vé -->
+<div id="cancelModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
+  <div class="hm-card" style="max-width: 460px; width: 100%; margin-bottom: 0; position: relative;">
+    <h3 style="color: #991B1B; margin-bottom: 8px; font-size: 18px;">Xác nhận hủy vé điện tử</h3>
+    <p id="cancelTicketInfo" style="font-size: 13.5px; color: #475569; margin-bottom: 14px;"></p>
+
+    <form id="cancelForm" method="POST" action="">
+      <input type="hidden" name="return_to" value="history" />
+      <div class="hm-form-group">
+        <label for="cancelReasonSelect">Lý do hủy vé <span style="color: #DC2626;">*</span></label>
+        <select id="cancelReasonSelect" name="cancel_reason_option" onchange="handleReasonChange()" required>
+          <option value="">-- Chọn lý do hủy vé --</option>
+          <option value="Thay đổi lịch trình di chuyển">Thay đổi lịch trình di chuyển</option>
+          <option value="Đặt nhầm ga đi hoặc ga đến">Đặt nhầm ga đi hoặc ga đến</option>
+          <option value="Đặt nhầm loại vé hoặc số lượng">Đặt nhầm loại vé hoặc số lượng</option>
+          <option value="OTHER">Lý do khác...</option>
+        </select>
+      </div>
+
+      <div class="hm-form-group" id="customReasonGroup" style="display: none;">
+        <label for="customReasonInput">Nhập lý do cụ thể <span style="color: #DC2626;">*</span></label>
+        <input type="text" id="customReasonInput" name="cancel_reason_custom" placeholder="Nhập lý do hủy vé của bạn..." maxlength="200" />
+      </div>
+
+      <input type="hidden" name="cancel_reason" id="cancelReasonFinal" />
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+        <button type="button" class="hm-btn hm-btn-outline" onclick="closeCancelModal()">Đóng</button>
+        <button type="submit" id="cancelSubmitBtn" class="hm-btn hm-btn-danger">Xác nhận hủy vé</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function cleanFlashParams() {
+    if (!window.history || !window.history.replaceState || !window.location.search) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('msg') || url.searchParams.has('error')) {
+      url.searchParams.delete('msg');
+      url.searchParams.delete('error');
+      window.history.replaceState(null, '', url.pathname + (url.search ? url.search : '') + url.hash);
+    }
+  })();
+
+  function openCancelModalFromBtn(btn) {
+    if (!btn) return;
+    openCancelModal(
+      btn.getAttribute('data-ticket-id') || '',
+      btn.getAttribute('data-ticket-code') || '',
+      btn.getAttribute('data-ticket-route') || ''
+    );
+  }
+
+  function openCancelModal(ticketId, ticketCode, routeText) {
+    if (!/^\d+$/.test(String(ticketId))) return;
+    document.getElementById('cancelForm').action = '/my-tickets/' + encodeURIComponent(ticketId) + '/cancel';
+    document.getElementById('cancelTicketInfo').textContent =
+      'Bạn đang yêu cầu hủy vé ' + ticketCode + ' (' + routeText + '). Thao tác này không thể hoàn tác.';
+    document.getElementById('cancelReasonSelect').value = '';
+    document.getElementById('customReasonInput').value = '';
+    document.getElementById('customReasonInput').required = false;
+    document.getElementById('customReasonGroup').style.display = 'none';
+    document.getElementById('cancelReasonFinal').value = '';
+    const submitBtn = document.getElementById('cancelSubmitBtn');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Xác nhận hủy vé';
+    }
+    document.getElementById('cancelModal').style.display = 'flex';
+  }
+
+  function closeCancelModal() {
+    document.getElementById('cancelModal').style.display = 'none';
+  }
+
+  function handleReasonChange() {
+    const select = document.getElementById('cancelReasonSelect');
+    const customGroup = document.getElementById('customReasonGroup');
+    const customInput = document.getElementById('customReasonInput');
+    if (select.value === 'OTHER') {
+      customGroup.style.display = 'block';
+      customInput.required = true;
+    } else {
+      customGroup.style.display = 'none';
+      customInput.required = false;
+    }
+  }
+
+  document.getElementById('cancelModal').addEventListener('click', function (e) {
+    if (e.target === this) {
+      closeCancelModal();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('cancelModal').style.display === 'flex') {
+      closeCancelModal();
+    }
+  });
+
+  document.getElementById('cancelForm').addEventListener('submit', function (e) {
+    const select = document.getElementById('cancelReasonSelect');
+    const customInput = document.getElementById('customReasonInput');
+    const finalInput = document.getElementById('cancelReasonFinal');
+    const reason = select.value === 'OTHER' ? customInput.value.trim() : select.value.trim();
+    if (!reason) {
+      e.preventDefault();
+      alert('Vui lòng chọn hoặc nhập lý do hủy vé.');
+      if (select.value === 'OTHER') customInput.focus();
+      return;
+    }
+    finalInput.value = reason;
+    const submitBtn = document.getElementById('cancelSubmitBtn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang xử lý...';
+    }
+  });
+</script>
 
 <%- include('../partials/footer') %>
