@@ -30,6 +30,14 @@
         <td><strong><%= ticket.total_price.toLocaleString('vi-VN') %> VNĐ</strong></td>
       </tr>
       <tr>
+        <th>Ngày đi</th>
+        <td><%= ticket.travel_date || 'Chưa cập nhật' %></td>
+      </tr>
+      <tr>
+        <th>Phương thức thanh toán</th>
+        <td><%= ticket.payment_method || 'Tiền mặt' %></td>
+      </tr>
+      <tr>
         <th>Trạng thái</th>
         <td><span class="hm-badge-active"><%= ticket.status %></span></td>
       </tr>

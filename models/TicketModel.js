@@ -1,4 +1,4 @@
-const { runAsync, getAsync, allAsync } = require('../config/database');
+const { runAsync, getAsync, allAsync } = require("../config/database");
 
 function foldSearchText(val) {
   if (val === null || val === undefined) return '';
@@ -107,11 +107,33 @@ const LINE_AND_STATION_JOINS = `
 `;
 
 class TicketModel {
-  static async createTicket({ ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price }) {
+  static async createTicket({
+    ticket_code,
+    user_id,
+    line_id,
+    from_station_id,
+    to_station_id,
+    ticket_type,
+    quantity,
+    total_price,
+    travel_date = null,
+    payment_method = 'Tiền mặt',
+  }) {
     const result = await runAsync(
-      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
-      [ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price]
+      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, travel_date, payment_method, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+      [
+        ticket_code,
+        user_id,
+        line_id,
+        from_station_id,
+        to_station_id,
+        ticket_type,
+        quantity,
+        total_price,
+        travel_date,
+        payment_method,
+      ],
     );
     return result.id;
   }
@@ -172,7 +194,7 @@ class TicketModel {
        LEFT JOIN users u ON t.user_id = u.id
        ${LINE_AND_STATION_JOINS}
        WHERE t.id = ?`,
-      [id]
+      [id],
     );
     return normalizeTicketRow(row);
   }
@@ -220,10 +242,20 @@ class TicketModel {
        ${LINE_AND_STATION_JOINS}
        ORDER BY t.created_at DESC, t.id DESC LIMIT 20`
     );
+    const byLine = await allAsync(
+      `SELECT l.id, l.code AS line_code, l.name AS line_name, l.color_hex,
+              COALESCE(SUM(t.quantity), 0) AS ticket_count,
+              COALESCE(SUM(t.total_price), 0) AS revenue
+       FROM lines l
+       LEFT JOIN tickets t ON t.line_id = l.id AND UPPER(TRIM(COALESCE(t.status, 'ACTIVE'))) != 'CANCELLED'
+       GROUP BY l.id
+       ORDER BY l.id ASC`
+    );
     return {
       totalTickets: totalRow ? Number(totalRow.total_tickets) || 0 : 0,
       totalRevenue: totalRow ? Number(totalRow.total_revenue) || 0 : 0,
-      recentTickets: Array.isArray(recentRows) ? recentRows.map(normalizeTicketRow) : []
+      recentTickets: Array.isArray(recentRows) ? recentRows.map(normalizeTicketRow) : [],
+      byLine,
     };
   }
 }
