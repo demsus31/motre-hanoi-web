@@ -3,6 +3,7 @@
  * TV3 (TDD) va TV5 (Unit Test) lam viec chinh tren lop nay.
  */
 class TicketService {
+  static MAX_TICKETS_PER_ORDER = 20;
   /**
    * Tinh tong tien ve Hanoi Motre
    * Quy tac gia ve chuan:
@@ -15,6 +16,9 @@ class TicketService {
   static calculateTicketPrice(fromOrder, toOrder, ticketType = 'SINGLE', quantity = 1) {
     if (!Number.isInteger(quantity) || quantity <= 0) {
       throw new Error('Số lượng vé phải lớn hơn 0');
+    }
+    if (quantity > TicketService.MAX_TICKETS_PER_ORDER) {
+      throw new Error('Số lượng vé tối đa là 20');
     }
 
     if (ticketType === 'DAY') {
@@ -43,6 +47,25 @@ class TicketService {
   /**
    * Chi cho phep huy ve khi trang thai la 'ACTIVE'
    */
+  static isValidTravelDate(dateStr) {
+    if (typeof dateStr !== 'string') return false;
+    const trimmed = dateStr.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
+
+    const [year, month, day] = trimmed.split('-').map(Number);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() !== year ||
+      parsed.getMonth() !== month - 1 ||
+      parsed.getDate() !== day
+    ) {
+      return false;
+    }
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return parsed >= todayStart;
+  }
   static canCancelTicket(ticket) {
     if (!ticket) return false;
     return ticket.status === 'ACTIVE';
