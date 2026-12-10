@@ -33,7 +33,16 @@ class AuthController {
         full_name: user.full_name,
         role: user.role
       };
-      res.redirect('/');
+
+      req.session.save((err) => {
+        if (err) {
+          return res.render('auth/login', {
+            title: 'Đăng nhập - Hanoi Motre',
+            error: 'Lỗi lưu phiên đăng nhập: ' + err.message
+          });
+        }
+        return res.redirect('/');
+      });
     } catch (err) {
       res.render('auth/login', { title: 'Đăng nhập - Hanoi Motre', error: 'Lỗi hệ thống: ' + err.message });
     }
@@ -74,7 +83,7 @@ class AuthController {
     }
   }
 
-    // ===== Trang hồ sơ cá nhân =====
+  // ===== Trang hồ sơ cá nhân =====
   static async renderProfile(req, res, message = null, error = null) {
     const sessionUser = req.session.user;
     const totalTickets = await UserModel.countTickets(sessionUser.id);

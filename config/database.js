@@ -3,12 +3,21 @@ const path = require('path');
 const fs = require('fs');
 const { hashPassword, isHashed } = require('../utils/password');
 
-const dbDir = path.join(__dirname, '..', 'database');
+const isVercel = Boolean(process.env.VERCEL);
+const sourceDbPath = path.join(__dirname, '..', 'database', 'motre_hanoi.db');
+const dbDir = isVercel ? '/tmp' : path.join(__dirname, '..', 'database');
+
 if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
 }
 
-const dbPath = path.join(dbDir, 'motre_hanoi.db');
+const dbPath = isVercel ? path.join('/tmp', 'motre_hanoi.db') : sourceDbPath;
+
+// Khi chay tren Vercel Serverless, copy database mau sang /tmp de co quyen ghi
+if (isVercel && !fs.existsSync(dbPath) && fs.existsSync(sourceDbPath)) {
+  fs.copyFileSync(sourceDbPath, dbPath);
+}
+
 const db = new sqlite3.Database(dbPath);
 
 function runAsync(sql, params = []) {
@@ -38,146 +47,160 @@ function allAsync(sql, params = []) {
   });
 }
 
+let initPromise = null;
+
 async function initDatabase() {
-  // Bang tuyen Motre (Tuyen 2A & Tuyen 3)
-  await runAsync(`
-    CREATE TABLE IF NOT EXISTS lines (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      code TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      route_summary TEXT NOT NULL,
-      length_km REAL NOT NULL,
-      color_hex TEXT NOT NULL,
-      operating_hours TEXT NOT NULL,
-      frequency TEXT NOT NULL
-    )
-  `);
+  if (initPromise) return initPromise;
 
-  // Bang nha ga
-  await runAsync(`
-    CREATE TABLE IF NOT EXISTS stations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      line_id INTEGER NOT NULL,
-      code TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      address TEXT NOT NULL,
-      station_order INTEGER NOT NULL,
-      is_active INTEGER DEFAULT 1,
-      FOREIGN KEY (line_id) REFERENCES lines(id)
-    )
-  `);
+  initPromise = (async () => {
+    // Bang tuyen Motre (Tuyen 2A & Tuyen 3)
+    await runAsync(`
+      CREATE TABLE IF NOT EXISTS lines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        route_summary TEXT NOT NULL,
+        length_km REAL NOT NULL,
+        color_hex TEXT NOT NULL,
+        operating_hours TEXT NOT NULL,
+        frequency TEXT NOT NULL
+      )
+    `);
 
-  // Bang nguoi dung
-  await runAsync(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT UNIQUE NOT NULL,
-      password TEXT NOT NULL,
-      full_name TEXT NOT NULL,
-      role TEXT DEFAULT 'customer',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    // Bang nha ga
+    await runAsync(`
+      CREATE TABLE IF NOT EXISTS stations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        line_id INTEGER NOT NULL,
+        code TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        address TEXT NOT NULL,
+        station_order INTEGER NOT NULL,
+        is_active INTEGER DEFAULT 1,
+        FOREIGN KEY (line_id) REFERENCES lines(id)
+      )
+    `);
 
-  // Bang ve dat
-  await runAsync(`
-    CREATE TABLE IF NOT EXISTS tickets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      ticket_code TEXT UNIQUE NOT NULL,
-      user_id INTEGER NOT NULL,
-      line_id INTEGER NOT NULL,
-      from_station_id INTEGER NOT NULL,
-      to_station_id INTEGER NOT NULL,
-      ticket_type TEXT NOT NULL,
-      quantity INTEGER NOT NULL,
-      total_price INTEGER NOT NULL,
-      travel_date TEXT,
-      payment_method TEXT DEFAULT 'Tiền mặt',
-      status TEXT DEFAULT 'ACTIVE',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (user_id) REFERENCES users(id),
-      FOREIGN KEY (line_id) REFERENCES lines(id),
-      FOREIGN KEY (from_station_id) REFERENCES stations(id),
-      FOREIGN KEY (to_station_id) REFERENCES stations(id)
-    )
-  `);
+    // Bang nguoi dung
+    await runAsync(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        role TEXT DEFAULT 'customer',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
 
-  // Tự động bổ sung cột nếu dùng lại file motre_hanoi.db cũ
-  const ticketCols = await allAsync("PRAGMA table_info(tickets)");
-  const colNames = ticketCols.map((c) => c.name);
-  if (!colNames.includes('travel_date')) {
-    await runAsync("ALTER TABLE tickets ADD COLUMN travel_date TEXT");
-  }
-  if (!colNames.includes('payment_method')) {
-    await runAsync("ALTER TABLE tickets ADD COLUMN payment_method TEXT DEFAULT 'Tiền mặt'");
-  }
+    // Bang ve dat
+    await runAsync(`
+      CREATE TABLE IF NOT EXISTS tickets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_code TEXT UNIQUE NOT NULL,
+        user_id INTEGER NOT NULL,
+        line_id INTEGER NOT NULL,
+        from_station_id INTEGER NOT NULL,
+        to_station_id INTEGER NOT NULL,
+        ticket_type TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        total_price INTEGER NOT NULL,
+        travel_date TEXT,
+        payment_method TEXT DEFAULT 'Tiền mặt',
+        status TEXT DEFAULT 'ACTIVE',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (line_id) REFERENCES lines(id),
+        FOREIGN KEY (from_station_id) REFERENCES stations(id),
+        FOREIGN KEY (to_station_id) REFERENCES stations(id)
+      )
+    `);
 
-  // Seed tai khoan mac dinh
-  const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
-  if (!adminExists) {
-    await runAsync(
-      "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-      ['admin', hashPassword('123456'), 'Quản trị viên Hanoi Motre', 'admin']
-    );
-    await runAsync(
-      "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-      ['khachhang', hashPassword('123456'), 'Nguyễn Văn An', 'customer']
-    );
-  }
-
-  // Chuyển mật khẩu cũ (plain text) sang dạng hash nếu có
-  const allUsers = await allAsync("SELECT id, password FROM users");
-  for (const u of allUsers) {
-    if (!isHashed(u.password)) {
-      await runAsync("UPDATE users SET password = ? WHERE id = ?", [hashPassword(u.password), u.id]);
+    // Tu dong bo sung cot neu dung lai file motre_hanoi.db cu
+    const ticketCols = await allAsync("PRAGMA table_info(tickets)");
+    const colNames = ticketCols.map((c) => c.name);
+    if (!colNames.includes('travel_date')) {
+      await runAsync("ALTER TABLE tickets ADD COLUMN travel_date TEXT");
     }
-  }
+    if (!colNames.includes('payment_method')) {
+      await runAsync("ALTER TABLE tickets ADD COLUMN payment_method TEXT DEFAULT 'Tiền mặt'");
+    }
 
-  // Seed 2 tuyen Motre Ha Noi
-  const lineCount = await getAsync("SELECT COUNT(*) as count FROM lines");
-  if (lineCount.count === 0) {
-    const line2A = await runAsync(
-      "INSERT INTO lines (code, name, route_summary, length_km, color_hex, operating_hours, frequency) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ['2A', 'Tuyến số 2A: Cát Linh – Hà Đông', 'Cát Linh ↔ Yên Nghĩa (12 nhà ga)', 13.05, '#008B45', '05:30 - 22:00', '6 - 10 phút/chuyến']
-    );
-    const line3 = await runAsync(
-      "INSERT INTO lines (code, name, route_summary, length_km, color_hex, operating_hours, frequency) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ['03', 'Tuyến số 3: Nhổn – Ga Hà Nội (Đoạn trên cao)', 'Nhổn ↔ Cầu Giấy (08 nhà ga)', 8.5, '#0072BC', '05:30 - 22:00', '6 - 10 phút/chuyến']
-    );
-
-    const stations2A = [
-      [line2A.id, '2A-01', 'Ga Cát Linh', '167 Hào Nam, Đống Đa, Hà Nội', 1],
-      [line2A.id, '2A-02', 'Ga La Thành', 'Đường Hoàng Cầu, Đống Đa, Hà Nội', 2],
-      [line2A.id, '2A-03', 'Ga Thái Hà', 'Đường Láng, Đống Đa, Hà Nội', 3],
-      [line2A.id, '2A-04', 'Ga Láng', 'Đường Láng, Đống Đa, Hà Nội', 4],
-      [line2A.id, '2A-05', 'Ga Thượng Đình', 'Nguyễn Trãi, Thanh Xuân, Hà Nội', 5],
-      [line2A.id, '2A-06', 'Ga Vành đai 3', 'Nguyễn Trãi, Thanh Xuân, Hà Nội', 6],
-      [line2A.id, '2A-07', 'Ga Phùng Khoang', 'Trần Phú, Hà Đông, Hà Nội', 7],
-      [line2A.id, '2A-08', 'Ga Văn Quán', 'Trần Phú, Hà Đông, Hà Nội', 8],
-      [line2A.id, '2A-09', 'Ga Hà Đông', 'Quang Trung, Hà Đông, Hà Nội', 9],
-      [line2A.id, '2A-10', 'Ga La Khê', 'Quang Trung, Hà Đông, Hà Nội', 10],
-      [line2A.id, '2A-11', 'Ga Văn Khê', 'Quang Trung, Hà Đông, Hà Nội', 11],
-      [line2A.id, '2A-12', 'Ga Yên Nghĩa', 'Bến xe Yên Nghĩa, Hà Đông, Hà Nội', 12]
-    ];
-
-    const stations3 = [
-      [line3.id, '03-01', 'Ga Nhổn', 'Quốc lộ 32, Bắc Từ Liêm, Hà Nội', 1],
-      [line3.id, '03-02', 'Ga Minh Khai', 'Quốc lộ 32, Bắc Từ Liêm, Hà Nội', 2],
-      [line3.id, '03-03', 'Ga Phú Diễn', 'Hồ Tùng Mậu, Bắc Từ Liêm, Hà Nội', 3],
-      [line3.id, '03-04', 'Ga Cầu Diễn', 'Hồ Tùng Mậu, Nam Từ Liêm, Hà Nội', 4],
-      [line3.id, '03-05', 'Ga Lê Đức Thọ', 'Hồ Tùng Mậu, Cầu Giấy, Hà Nội', 5],
-      [line3.id, '03-06', 'Ga Đại học Quốc gia', 'Xuân Thủy, Cầu Giấy, Hà Nội', 6],
-      [line3.id, '03-07', 'Ga Chùa Hà', 'Cầu Giấy, Cầu Giấy, Hà Nội', 7],
-      [line3.id, '03-08', 'Ga Cầu Giấy', 'Đường Cầu Giấy, Ba Đình, Hà Nội', 8]
-    ];
-
-    for (const st of [...stations2A, ...stations3]) {
+    // Seed tai khoan mac dinh (khachhang / 123456 va admin / 123456)
+    const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
+    if (!adminExists) {
       await runAsync(
-        "INSERT INTO stations (line_id, code, name, address, station_order) VALUES (?, ?, ?, ?, ?)",
-        st
+        "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
+        ['admin', hashPassword('123456'), 'Quản trị viên Hanoi Motre', 'admin']
       );
     }
-  }
+    const customerExists = await getAsync("SELECT id FROM users WHERE username = ?", ['khachhang']);
+    if (!customerExists) {
+      await runAsync(
+        "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
+        ['khachhang', hashPassword('123456'), 'Nguyễn Văn An', 'customer']
+      );
+    }
+
+    // Chuyen mat khau cu (plain text) sang dạng hash neu co
+    const allUsers = await allAsync("SELECT id, password FROM users");
+    for (const u of allUsers) {
+      if (!isHashed(u.password)) {
+        await runAsync("UPDATE users SET password = ? WHERE id = ?", [hashPassword(u.password), u.id]);
+      }
+    }
+
+    // Seed 2 tuyen Motre Ha Noi
+    const lineCount = await getAsync("SELECT COUNT(*) as count FROM lines");
+    if (lineCount.count === 0) {
+      const line2A = await runAsync(
+        "INSERT INTO lines (code, name, route_summary, length_km, color_hex, operating_hours, frequency) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ['2A', 'Tuyến số 2A: Cát Linh – Hà Đông', 'Cát Linh ↔ Yên Nghĩa (12 nhà ga)', 13.05, '#008B45', '05:30 - 22:00', '6 - 10 phút/chuyến']
+      );
+      const line3 = await runAsync(
+        "INSERT INTO lines (code, name, route_summary, length_km, color_hex, operating_hours, frequency) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ['03', 'Tuyến số 3: Nhổn – Ga Hà Nội (Đoạn trên cao)', 'Nhổn ↔ Cầu Giấy (08 nhà ga)', 8.5, '#0072BC', '05:30 - 22:00', '6 - 10 phút/chuyến']
+      );
+
+      const stations2A = [
+        [line2A.id, '2A-01', 'Ga Cát Linh', '167 Hào Nam, Đống Đa, Hà Nội', 1],
+        [line2A.id, '2A-02', 'Ga La Thành', 'Đường Hoàng Cầu, Đống Đa, Hà Nội', 2],
+        [line2A.id, '2A-03', 'Ga Thái Hà', 'Đường Láng, Đống Đa, Hà Nội', 3],
+        [line2A.id, '2A-04', 'Ga Láng', 'Đường Láng, Đống Đa, Hà Nội', 4],
+        [line2A.id, '2A-05', 'Ga Thượng Đình', 'Nguyễn Trãi, Thanh Xuân, Hà Nội', 5],
+        [line2A.id, '2A-06', 'Ga Vành đai 3', 'Nguyễn Trãi, Thanh Xuân, Hà Nội', 6],
+        [line2A.id, '2A-07', 'Ga Phùng Khoang', 'Trần Phú, Hà Đông, Hà Nội', 7],
+        [line2A.id, '2A-08', 'Ga Văn Quán', 'Trần Phú, Hà Đông, Hà Nội', 8],
+        [line2A.id, '2A-09', 'Ga Hà Đông', 'Quang Trung, Hà Đông, Hà Nội', 9],
+        [line2A.id, '2A-10', 'Ga La Khê', 'Quang Trung, Hà Đông, Hà Nội', 10],
+        [line2A.id, '2A-11', 'Ga Văn Khê', 'Quang Trung, Hà Đông, Hà Nội', 11],
+        [line2A.id, '2A-12', 'Ga Yên Nghĩa', 'Bến xe Yên Nghĩa, Hà Đông, Hà Nội', 12]
+      ];
+
+      const stations3 = [
+        [line3.id, '03-01', 'Ga Nhổn', 'Quốc lộ 32, Bắc Từ Liêm, Hà Nội', 1],
+        [line3.id, '03-02', 'Ga Minh Khai', 'Quốc lộ 32, Bắc Từ Liêm, Hà Nội', 2],
+        [line3.id, '03-03', 'Ga Phú Diễn', 'Hồ Tùng Mậu, Bắc Từ Liêm, Hà Nội', 3],
+        [line3.id, '03-04', 'Ga Cầu Diễn', 'Hồ Tùng Mậu, Nam Từ Liêm, Hà Nội', 4],
+        [line3.id, '03-05', 'Ga Lê Đức Thọ', 'Hồ Tùng Mậu, Cầu Giấy, Hà Nội', 5],
+        [line3.id, '03-06', 'Ga Đại học Quốc gia', 'Xuân Thủy, Cầu Giấy, Hà Nội', 6],
+        [line3.id, '03-07', 'Ga Chùa Hà', 'Cầu Giấy, Cầu Giấy, Hà Nội', 7],
+        [line3.id, '03-08', 'Ga Cầu Giấy', 'Đường Cầu Giấy, Ba Đình, Hà Nội', 8]
+      ];
+
+      for (const st of [...stations2A, ...stations3]) {
+        await runAsync(
+          "INSERT INTO stations (line_id, code, name, address, station_order) VALUES (?, ?, ?, ?, ?)",
+          st
+        );
+      }
+    }
+  })().catch((err) => {
+    initPromise = null;
+    throw err;
+  });
+
+  return initPromise;
 }
 
 module.exports = {
