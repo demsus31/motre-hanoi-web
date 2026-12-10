@@ -91,6 +91,8 @@ async function initDatabase() {
       ticket_type TEXT NOT NULL,
       quantity INTEGER NOT NULL,
       total_price INTEGER NOT NULL,
+      travel_date TEXT,
+      payment_method TEXT DEFAULT 'Tiền mặt',
       status TEXT DEFAULT 'ACTIVE',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id),
@@ -100,8 +102,18 @@ async function initDatabase() {
     )
   `);
 
+  // Tự động bổ sung cột nếu dùng lại file motre_hanoi.db cũ
+  const ticketCols = await allAsync("PRAGMA table_info(tickets)");
+  const colNames = ticketCols.map((c) => c.name);
+  if (!colNames.includes('travel_date')) {
+    await runAsync("ALTER TABLE tickets ADD COLUMN travel_date TEXT");
+  }
+  if (!colNames.includes('payment_method')) {
+    await runAsync("ALTER TABLE tickets ADD COLUMN payment_method TEXT DEFAULT 'Tiền mặt'");
+  }
+
   // Seed tai khoan mac dinh
-    const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
+  const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
   if (!adminExists) {
     await runAsync(
       "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
