@@ -19,6 +19,10 @@
   const safeStatus = cleanText(tk.status, 'Chưa xác định');
   const isActive = safeStatus === 'ACTIVE';
 
+  const isPaid = cleanText(tk.payment_status, 'UNPAID').toUpperCase() === 'PAID';
+  const safePayMethod = cleanText(tk.payment_method, 'Tiền mặt');
+  const isCash = safePayMethod.toLowerCase().includes('tiền mặt');
+
   const safeFullName = cleanText(tk.full_name, sessionUser ? cleanText(sessionUser.full_name, 'Khách hàng') : 'Khách hàng');
   const safeUsername = cleanText(tk.username, sessionUser ? cleanText(sessionUser.username, '') : '');
 
@@ -97,7 +101,6 @@
   <% } %>
 
   <div class="hm-grid-2" style="align-items: start;">
-    <!-- Thông tin chi tiết hành trình -->
     <div class="hm-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
         <h2 class="hm-section-title" style="margin-bottom: 0;">Chi tiết vé điện tử</h2>
@@ -149,12 +152,35 @@
           <td><strong style="color: #006B35; font-size: 16px;"><%= formatDetailPrice(tk.total_price) %></strong></td>
         </tr>
         <tr>
+          <th>Phương thức thanh toán</th>
+          <td><%= safePayMethod %></td>
+        </tr>
+        <tr>
+          <th>Trạng thái thanh toán</th>
+          <td>
+            <% if (isPaid) { %>
+              <span class="hm-badge-active">✓ Đã thanh toán</span>
+            <% } else if (isCash) { %>
+              <span style="background: #FEF3C7; color: #92400E; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 700;">
+                ⏳ Chưa thanh toán (Trả tiền mặt tại ga)
+              </span>
+            <% } else { %>
+              <span style="background: #FEE2E2; color: #991B1B; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 700;">
+                ⏳ Chưa thanh toán
+              </span>
+            <% } %>
+          </td>
+        </tr>
+        <tr>
           <th>Thời gian đặt</th>
           <td><%= formatDetailDate(tk.created_at) %></td>
         </tr>
       </table>
 
       <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <% if (isActive && tk.id && !isPaid && !isCash) { %>
+          <a href="/payment/<%= tk.id %>" class="hm-btn" style="background: #D97706;">Thanh toán QR ngay</a>
+        <% } %>
         <button type="button" class="hm-btn hm-btn-blue" onclick="window.print()">In / Lưu vé</button>
         <% if (isActive && tk.id) { %>
           <button type="button" class="hm-btn hm-btn-danger" onclick="openDetailCancelModal()">Hủy vé này</button>
@@ -162,7 +188,6 @@
       </div>
     </div>
 
-    <!-- Khung mã QR soát vé tại cổng -->
     <div class="hm-card" style="text-align: center;">
       <h3 style="color: #006B35; margin-bottom: 6px; font-size: 18px;">Mã QR Soát Vé Tại Cổng</h3>
       <p style="font-size: 13px; color: #64748B; margin-bottom: 18px;">
@@ -197,13 +222,17 @@
         <div style="font-size: 12.5px; color: #64748B; margin-top: 4px;">
           Hành trình: <%= safeFromName %> &rarr; <%= safeToName %>
         </div>
+        <% if (isActive && !isPaid) { %>
+          <div style="margin-top: 10px; font-size: 12.5px; color: #92400E; background: #FEF3C7; padding: 6px 10px; border-radius: 6px;">
+            Lưu ý: Vé đang ở trạng thái <strong>Chưa thanh toán</strong>. Vui lòng hoàn tất thanh toán trước khi qua cổng soát vé.
+          </div>
+        <% } %>
       </div>
     </div>
   </div>
 </div>
 
 <% if (isActive && tk.id) { %>
-  <!-- Modal xác nhận lý do hủy vé -->
   <div id="detailCancelModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
     <div class="hm-card" style="max-width: 460px; width: 100%; margin-bottom: 0;">
       <h3 style="color: #991B1B; margin-bottom: 8px; font-size: 18px;">Xác nhận hủy vé <%= safeCode %></h3>
@@ -241,7 +270,6 @@
 <% } %>
 
 <script>
-  // Sinh mã QR SVG minh họa ổn định theo mã vé (deterministic matrix 21x21, DOM-safe chống XSS)
   (function renderTicketQr() {
     const container = document.getElementById('qrContainer');
     if (!container) return;

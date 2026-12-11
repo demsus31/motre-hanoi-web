@@ -93,13 +93,22 @@ class AdminController {
   }
 
   static async toggleStation(req, res) {
-    const stationId = req.params.id;
-    const station = await StationModel.getStationById(stationId);
-    if (station) {
-      await StationModel.toggleStationStatus(stationId, !station.is_active);
+    try {
+      const stationId = req.params.id;
+      const station = await StationModel.getStationById(stationId);
+      if (!station) {
+        return redirectAdmin(res, { err: "Không tìm thấy nhà ga" });
+      }
+      const nextState = !station.is_active;
+      await StationModel.toggleStationStatus(stationId, nextState);
+      return redirectAdmin(res, {
+        msg: `Đã chuyển ${station.code} (${station.name}) sang trạng thái ${nextState ? "Hoạt động" : "Bảo trì"}`,
+      });
+    } catch (err) {
+      return redirectAdmin(res, { err: "Không đổi được trạng thái nhà ga" });
     }
-    res.redirect("/admin");
   }
+
   static async deleteStation(req, res) {
     try {
       const stationId = req.params.id;

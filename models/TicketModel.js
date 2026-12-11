@@ -14,10 +14,12 @@ function normalizeTicketRow(row) {
   if (!row) return row;
   const rawStatus = typeof row.status === 'string' ? row.status.trim().toUpperCase() : '';
   const rawType = typeof row.ticket_type === 'string' ? row.ticket_type.trim().toUpperCase() : '';
+  const rawPayStatus = typeof row.payment_status === 'string' ? row.payment_status.trim().toUpperCase() : '';
   return {
     ...row,
     status: rawStatus || null,
-    ticket_type: rawType || row.ticket_type
+    ticket_type: rawType || row.ticket_type,
+    payment_status: rawPayStatus === 'PAID' ? 'PAID' : 'UNPAID'
   };
 }
 
@@ -118,10 +120,11 @@ class TicketModel {
     total_price,
     travel_date = null,
     payment_method = 'Tiền mặt',
+    payment_status = 'UNPAID',
   }) {
     const result = await runAsync(
-      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, travel_date, payment_method, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
+      `INSERT INTO tickets (ticket_code, user_id, line_id, from_station_id, to_station_id, ticket_type, quantity, total_price, travel_date, payment_method, payment_status, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')`,
       [
         ticket_code,
         user_id,
@@ -133,9 +136,17 @@ class TicketModel {
         total_price,
         travel_date,
         payment_method,
+        payment_status,
       ],
     );
     return result.id;
+  }
+
+  static async markTicketPaid(id, userId) {
+    return await runAsync(
+      "UPDATE tickets SET payment_status = 'PAID', paid_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND UPPER(TRIM(status)) = 'ACTIVE'",
+      [id, userId]
+    );
   }
 
   static async getTicketsByUserId(userId, filters = {}) {

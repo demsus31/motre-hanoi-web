@@ -14,6 +14,24 @@
         <td style="padding: 8px 0;"><strong><%= profile.username %></strong></td>
       </tr>
       <tr>
+        <td style="padding: 8px 0; color: #64748b;">Gmail</td>
+        <td style="padding: 8px 0;"><strong><%= profile.email %></strong></td>
+      </tr>
+      <tr>
+        <td style="padding: 8px 0; color: #64748b;">Số điện thoại</td>
+        <td style="padding: 8px 0;"><strong><%= profile.phone %></strong></td>
+      </tr>
+      <tr>
+        <td style="padding: 8px 0; color: #64748b;">Trạng thái tài khoản</td>
+        <td style="padding: 8px 0;">
+          <% if (profile.is_verified) { %>
+            <span class="hm-badge-active">Đã xác minh</span>
+          <% } else { %>
+            <span class="hm-badge-cancelled">Chưa xác minh</span>
+          <% } %>
+        </td>
+      </tr>
+      <tr>
         <td style="padding: 8px 0; color: #64748b;">Vai trò</td>
         <td style="padding: 8px 0;"><strong><%= profile.roleLabel %></strong></td>
       </tr>
@@ -39,7 +57,7 @@
       </div>
       <div class="hm-form-group">
         <label>Mật khẩu mới</label>
-        <input type="password" name="new_password" placeholder="Tối thiểu 6 ký tự" required />
+        <input type="password" name="new_password" placeholder="Tối thiểu 6 ký tự, gồm chữ hoa, số và ký tự đặc biệt" required />
       </div>
       <div class="hm-form-group">
         <label>Nhập lại mật khẩu mới</label>

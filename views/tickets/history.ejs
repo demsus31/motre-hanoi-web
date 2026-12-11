@@ -87,7 +87,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
       <div>
         <h2 class="hm-section-title" style="margin-bottom: 2px;">Lịch sử vé của tôi</h2>
-        <p class="hm-section-desc" style="margin-bottom: 0;">Quản lý vé điện tử, tra cứu mã QR soát vé và hủy vé chưa sử dụng.</p>
+        <p class="hm-section-desc" style="margin-bottom: 0;">Quản lý vé điện tử, trạng thái thanh toán, mã QR soát vé và hủy vé chưa sử dụng.</p>
       </div>
       <a href="/booking" class="hm-btn">+ Đặt vé mới</a>
     </div>
@@ -99,7 +99,6 @@
       <div class="hm-alert-error"><%= error %></div>
     <% } %>
 
-    <!-- Thanh lọc trạng thái & tìm kiếm nhanh -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
       <div class="hm-route-tabs" style="margin-bottom: 0;">
         <a href="/my-tickets?status=ALL<%= currentSearch ? '&search=' + encodeURIComponent(currentSearch) : '' %>"
@@ -142,15 +141,6 @@
       </form>
     </div>
 
-    <% if (isFiltering && ticketList.length > 0 && safeCounts.total > ticketList.length) { %>
-      <div class="hm-alert-info" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <span>
-          Đang hiển thị <strong><%= ticketList.length %> / <%= safeCounts.total %></strong> vé theo bộ lọc hiện tại.
-        </span>
-        <a href="/my-tickets" style="color: #075985; font-weight: 700; text-decoration: underline;">Xem toàn bộ vé (<%= safeCounts.total %>)</a>
-      </div>
-    <% } %>
-
     <% if (ticketList.length === 0) { %>
       <div style="text-align: center; padding: 32px 16px; color: #64748B;">
         <% if (isFiltering) { %>
@@ -171,11 +161,10 @@
               <th>Mã vé</th>
               <th>Tuyến</th>
               <th>Hành trình</th>
-              <th>Loại vé</th>
-              <th>SL</th>
+              <th>Loại / SL</th>
               <th>Tổng tiền</th>
-              <th>Ngày đặt</th>
-              <th>Trạng thái</th>
+              <th>Thanh toán</th>
+              <th>Trạng thái vé</th>
               <th>Thao tác</th>
             </tr>
           </thead>
@@ -208,6 +197,10 @@
               const safeStatus = ['ACTIVE', 'CANCELLED', 'USED'].includes(upperStatus)
                 ? upperStatus
                 : (rawStatusStr || 'Chưa xác định');
+
+              const isPaid = cleanText(rowTicket.payment_status, 'UNPAID').toUpperCase() === 'PAID';
+              const payMethod = cleanText(rowTicket.payment_method, 'Tiền mặt');
+              const isCash = payMethod.toLowerCase().includes('tiền mặt');
             %>
               <tr>
                 <td>
@@ -218,17 +211,24 @@
                   <% } else { %>
                     <strong style="color: #008B45;"><%= safeCode %></strong>
                   <% } %>
+                  <div style="font-size: 11px; color: #64748B;"><%= formatTicketDate(rowTicket.created_at) %></div>
                 </td>
                 <td>
                   <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: <%= safeColorHex(rowTicket.color_hex) %>; margin-right: 4px;"></span>
                   <%= safeLine %>
                 </td>
                 <td><%= safeFrom %> &rarr; <%= safeTo %></td>
-                <td><%= formatTicketType(rowTicket.ticket_type) %></td>
-                <td><%= formatTicketQty(rowTicket.quantity) %></td>
+                <td><%= formatTicketType(rowTicket.ticket_type) %> (<%= formatTicketQty(rowTicket.quantity) %>)</td>
                 <td><strong><%= formatTicketPrice(rowTicket.total_price) %></strong></td>
-                <td style="font-size: 12.5px; color: #64748B;">
-                  <%= formatTicketDate(rowTicket.created_at) %>
+                <td>
+                  <div style="font-size: 12px; color: #475569; margin-bottom: 3px;"><%= payMethod %></div>
+                  <% if (isPaid) { %>
+                    <span class="hm-badge-active">Đã thanh toán</span>
+                  <% } else { %>
+                    <span style="background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700;">
+                      Chưa thanh toán
+                    </span>
+                  <% } %>
                 </td>
                 <td>
                   <% if (safeStatus === 'ACTIVE') { %>
@@ -243,6 +243,11 @@
                 </td>
                 <td>
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <% if (safeStatus === 'ACTIVE' && safeId && !isPaid && !isCash) { %>
+                      <a href="/payment/<%= safeId %>" class="hm-btn" style="padding: 5px 10px; font-size: 12px; background: #D97706;">
+                        Thanh toán QR
+                      </a>
+                    <% } %>
                     <% if (safeId) { %>
                       <a href="/my-tickets/<%= safeId %>" class="hm-btn hm-btn-outline" style="padding: 5px 10px; font-size: 12px;">
                         Chi tiết & QR
@@ -272,7 +277,6 @@
   </div>
 </div>
 
-<!-- Modal xác nhận lý do hủy vé -->
 <div id="cancelModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
   <div class="hm-card" style="max-width: 460px; width: 100%; margin-bottom: 0; position: relative;">
     <h3 style="color: #991B1B; margin-bottom: 8px; font-size: 18px;">Xác nhận hủy vé điện tử</h3>

@@ -1,27 +1,112 @@
 <%- include('../partials/header') %>
 
 <div class="hm-container" style="margin-top: 36px;">
-  <div class="hm-card" style="max-width: 460px; margin: 0 auto;">
+  <div class="hm-card" style="max-width: 490px; margin: 0 auto;">
     <h2 class="hm-section-title">Đăng ký tài khoản hành khách</h2>
+    <p class="hm-section-desc">Xác minh tài khoản qua Gmail hoặc Số điện thoại để bảo mật vé điện tử.</p>
+
     <% if (error) { %>
       <div class="hm-alert-error"><%= error %></div>
     <% } %>
-    <form method="POST" action="/register">
+
+    <form method="POST" action="/register" id="registerForm">
       <div class="hm-form-group">
         <label>Họ và tên</label>
-        <input type="text" name="full_name" placeholder="Nguyễn Văn An" required />
+        <input type="text" name="full_name" value="<%= formData.full_name %>" placeholder="Nguyễn Văn An" required />
       </div>
+
       <div class="hm-form-group">
         <label>Tên đăng nhập</label>
-        <input type="text" name="username" placeholder="nguyenvanan" required />
+        <input type="text" name="username" value="<%= formData.username %>" placeholder="nguyenvanan (không chứa khoảng trắng)" required />
       </div>
+
+      <div class="hm-form-group">
+        <label>Phương thức xác minh tài khoản</label>
+        <div style="display: flex; gap: 12px; margin-top: 4px;">
+          <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 8px 12px; border-radius: 6px; flex: 1;">
+            <input type="radio" name="verify_method" value="gmail" style="width: auto;" <%= formData.verify_method !== 'phone' ? 'checked' : '' %> onchange="toggleVerifyChannel()" />
+            Xác minh bằng Gmail
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 8px 12px; border-radius: 6px; flex: 1;">
+            <input type="radio" name="verify_method" value="phone" style="width: auto;" <%= formData.verify_method === 'phone' ? 'checked' : '' %> onchange="toggleVerifyChannel()" />
+            Xác minh bằng SĐT
+          </label>
+        </div>
+      </div>
+
+      <div class="hm-form-group" id="gmailGroup">
+        <label>Địa chỉ Gmail nhận mã xác minh</label>
+        <input type="email" name="email" id="emailInput" value="<%= formData.email %>" placeholder="tenban@gmail.com" />
+      </div>
+
+      <div class="hm-form-group" id="phoneGroup" style="display: none;">
+        <label>Số điện thoại nhận mã OTP</label>
+        <input type="tel" name="phone" id="phoneInput" value="<%= formData.phone %>" placeholder="09xxxxxxxx (10 chữ số)" />
+      </div>
+
       <div class="hm-form-group">
         <label>Mật khẩu</label>
-        <input type="password" name="password" placeholder="Tối thiểu 6 ký tự" required />
+        <input type="password" name="password" id="regPassword" placeholder="Ví dụ: Motre@2026" required oninput="checkPasswordRules()" />
+        <div style="margin-top: 8px; padding: 8px 10px; background: #F8FAFC; border-radius: 6px; border: 1px solid #E2E8F0; font-size: 12.5px; color: #64748B;">
+          <div id="rule-len">• Tối thiểu 6 ký tự</div>
+          <div id="rule-upper">• Có ít nhất 1 chữ cái viết hoa (A-Z)</div>
+          <div id="rule-num">• Có ít nhất 1 chữ số (0-9)</div>
+          <div id="rule-spec">• Có ít nhất 1 ký tự đặc biệt (@, #, $, !, %...)</div>
+        </div>
       </div>
-      <button type="submit" class="hm-btn" style="width: 100%;">Đăng ký ngay</button>
+
+      <div class="hm-form-group">
+        <label>Nhập lại mật khẩu</label>
+        <input type="password" name="confirm_password" placeholder="Nhập lại mật khẩu phía trên" required />
+      </div>
+
+      <button type="submit" class="hm-btn" style="width: 100%;">Tiếp tục & Nhận mã xác minh</button>
     </form>
+
+    <div style="margin-top: 14px; text-align: center; font-size: 13.5px;">
+      Đã có tài khoản?
+      <a href="/login" style="color: #008B45; font-weight: 700; text-decoration: none;">Đăng nhập</a>
+    </div>
   </div>
 </div>
+
+<script>
+  function toggleVerifyChannel() {
+    var selected = document.querySelector('input[name="verify_method"]:checked').value;
+    var gmailGroup = document.getElementById('gmailGroup');
+    var phoneGroup = document.getElementById('phoneGroup');
+    var emailInput = document.getElementById('emailInput');
+    var phoneInput = document.getElementById('phoneInput');
+
+    if (selected === 'phone') {
+      gmailGroup.style.display = 'none';
+      phoneGroup.style.display = 'block';
+      emailInput.required = false;
+      phoneInput.required = true;
+    } else {
+      gmailGroup.style.display = 'block';
+      phoneGroup.style.display = 'none';
+      emailInput.required = true;
+      phoneInput.required = false;
+    }
+  }
+
+  function updateRuleItem(id, passed, text) {
+    var el = document.getElementById(id);
+    el.textContent = (passed ? '✓ ' : '• ') + text;
+    el.style.color = passed ? '#166534' : '#64748B';
+    el.style.fontWeight = passed ? '600' : '400';
+  }
+
+  function checkPasswordRules() {
+    var val = document.getElementById('regPassword').value || '';
+    updateRuleItem('rule-len', val.length >= 6, 'Tối thiểu 6 ký tự');
+    updateRuleItem('rule-upper', /[A-Z]/.test(val), 'Có ít nhất 1 chữ cái viết hoa (A-Z)');
+    updateRuleItem('rule-num', /[0-9]/.test(val), 'Có ít nhất 1 chữ số (0-9)');
+    updateRuleItem('rule-spec', /[^A-Za-z0-9\s]/.test(val), 'Có ít nhất 1 ký tự đặc biệt (@, #, $, !, %...)');
+  }
+
+  toggleVerifyChannel();
+</script>
 
 <%- include('../partials/footer') %>

@@ -7,7 +7,6 @@
       <div class="hm-alert-error"><%= error %></div>
     <% } %>
 
-    <!-- Chon tuyen se reload lai danh sach ga cua tuyen do -->
     <form method="GET" action="/booking" style="margin-bottom: 14px;">
       <div class="hm-form-group">
         <label>1. Chọn Tuyến Motre</label>
@@ -72,12 +71,14 @@
 
       <div class="hm-form-group">
         <label>7. Phương thức thanh toán</label>
-        <select name="payment_method" required>
-          <option value="MoMo" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'MoMo') ? 'selected' : '' %>>MoMo</option>
-          <option value="Thẻ nội địa" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Thẻ nội địa') ? 'selected' : '' %>>Thẻ nội địa</option>
-          <option value="Tiền mặt" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Tiền mặt') ? 'selected' : '' %>>Tiền mặt</option>
+        <select name="payment_method" id="payment-method-select" required>
+          <option value="Chuyển khoản QR (Ngân hàng)" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Chuyển khoản QR (Ngân hàng)') ? 'selected' : '' %>>Chuyển khoản QR (Ngân hàng)</option>
+          <option value="Ví điện tử MoMo (Quét QR)" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Ví điện tử MoMo (Quét QR)') ? 'selected' : '' %>>Ví điện tử MoMo (Quét QR)</option>
+          <option value="Tiền mặt" <%= (typeof prePaymentMethod !== 'undefined' && prePaymentMethod === 'Tiền mặt') ? 'selected' : '' %>>Tiền mặt (Thanh toán tại quầy vé ở ga)</option>
         </select>
+        <div id="payment-method-hint" style="font-size: 12.5px; color: #006B35; margin-top: 6px; font-weight: 500;"></div>
       </div>
+
       <div class="hm-card" id="realtime-price-box" style="padding: 14px; margin-bottom: 16px; background: #f8fafc;">
         <div id="price-warning" class="hm-alert-error" style="display: none; margin-bottom: 10px;"></div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
@@ -94,7 +95,7 @@
         </div>
       </div>
 
-      <button type="submit" id="submit-booking-btn" class="hm-btn" style="width: 100%;">Xác nhận đặt vé</button>
+      <button type="submit" id="submit-booking-btn" class="hm-btn" style="width: 100%;">Tiếp tục đặt vé</button>
     </form>
   </div>
 </div>
@@ -104,12 +105,30 @@
     const toSelect = document.querySelector('select[name="to_station_id"]');
     const typeSelect = document.querySelector('select[name="ticket_type"]');
     const qtyInput = document.querySelector('input[name="quantity"]');
+    const paymentSelect = document.getElementById('payment-method-select');
+    const paymentHint = document.getElementById('payment-method-hint');
 
     const stationsEl = document.getElementById('rt-stations');
     const unitPriceEl = document.getElementById('rt-unit-price');
     const totalPriceEl = document.getElementById('rt-total-price');
     const warningEl = document.getElementById('price-warning');
     const submitBtn = document.getElementById('submit-booking-btn');
+
+    function updatePaymentHint() {
+      if (!paymentSelect || !paymentHint) return;
+      if (paymentSelect.value === 'Tiền mặt') {
+        paymentHint.textContent = '• Vé sẽ được giữ chỗ ngay, bạn thanh toán tiền mặt trực tiếp tại quầy vé nhà ga.';
+        submitBtn.textContent = 'Xác nhận đặt vé (Thanh toán tiền mặt)';
+      } else {
+        paymentHint.textContent = '• Sau khi bấm tiếp tục, hệ thống sẽ mở trang mã QR để bạn chuyển khoản.';
+        submitBtn.textContent = 'Tiếp tục sang trang thanh toán QR';
+      }
+    }
+
+    if (paymentSelect) {
+      paymentSelect.addEventListener('change', updatePaymentHint);
+      updatePaymentHint();
+    }
 
     function parseStationOrder(optionEl) {
       if (!optionEl) return 0;

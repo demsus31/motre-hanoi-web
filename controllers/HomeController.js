@@ -5,8 +5,10 @@ const StationModel = require('../models/StationModel');
 class HomeController {
   static async index(req, res) {
     const lines = await LineModel.getAllLines();
-    const stations2A = await StationModel.getStationsByLine(1);
-    const stations3 = await StationModel.getStationsByLine(2);
+    const line2A = lines.find((l) => l.code === '2A') || lines[0];
+    const line3 = lines.find((l) => l.code === '03') || lines[1];
+    const stations2A = line2A ? await StationModel.getStationsByLine(line2A.id) : [];
+    const stations3 = line3 ? await StationModel.getStationsByLine(line3.id) : [];
 
     const newsList = [
       {

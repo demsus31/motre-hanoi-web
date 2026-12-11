@@ -15,4 +15,32 @@ function verifyPassword(plain, stored) {
   return hashPassword(plain) === stored;
 }
 
-module.exports = { hashPassword, isHashed, verifyPassword };
+// Kiểm tra độ mạnh mật khẩu: >= 6 ký tự, có chữ hoa, số và ký tự đặc biệt
+function validatePasswordStrength(password) {
+  if (typeof password !== 'string' || password.length < 6) {
+    return { valid: false, message: 'Mật khẩu phải có ít nhất 6 ký tự!' };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 chữ cái viết hoa (A-Z)!' };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 chữ số (0-9)!' };
+  }
+  if (!/[^A-Za-z0-9\s]/.test(password)) {
+    return { valid: false, message: 'Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (ví dụ: @, #, $, !, %)!' };
+  }
+  return { valid: true, message: '' };
+}
+
+// Sinh mã OTP 6 chữ số ngẫu nhiên
+function generateOtpCode() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+module.exports = {
+  hashPassword,
+  isHashed,
+  verifyPassword,
+  validatePasswordStrength,
+  generateOtpCode
+};

@@ -1,0 +1,205 @@
+<%- include('../partials/header') %>
+
+<div class="hm-container" style="margin-top: 32px;">
+  <div class="hm-card" style="max-width: 780px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 14px; margin-bottom: 20px;">
+      <div>
+        <h2 class="hm-section-title" style="margin-bottom: 2px;">Thanh toán vé trực tuyến</h2>
+        <p style="font-size: 13.5px; color: #64748B;">Quét mã QR bằng ứng dụng ngân hàng hoặc ví điện tử để hoàn tất đặt vé.</p>
+      </div>
+      <span style="background: #FEF3C7; color: #92400E; padding: 5px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 700;">
+        ⏳ Chờ thanh toán (<span id="pay-countdown">15:00</span>)
+      </span>
+    </div>
+
+    <div class="hm-grid-2" style="align-items: start;">
+      <!-- Cột trái: Khung mã QR giả lập -->
+      <div style="background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 20px; text-align: center;">
+        <div style="font-weight: 800; font-size: 15px; color: <%= paymentInfo.accentColor %>; margin-bottom: 4px;">
+          <%= ticket.payment_method %>
+        </div>
+        <div style="font-size: 12.5px; color: #64748B; margin-bottom: 14px;">
+          <%= paymentInfo.provider %>
+        </div>
+
+        <div style="display: inline-block; background: #FFFFFF; padding: 14px; border-radius: 12px; border: 2px solid <%= paymentInfo.accentColor %>; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+          <div id="paymentQrBox" data-payload="<%= paymentInfo.transferContent %>|<%= ticket.total_price %>"></div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <div style="font-size: 12px; color: #64748B;">Số tiền cần thanh toán</div>
+          <div style="font-size: 24px; font-weight: 800; color: #DC2626;">
+            <%= Number(ticket.total_price).toLocaleString('vi-VN') %> VNĐ
+          </div>
+        </div>
+
+        <p style="font-size: 12px; color: #64748B; margin-top: 10px;">
+          <em>(Mã QR mô phỏng phục vụ thanh toán trên hệ thống Hanoi Motre)</em>
+        </p>
+      </div>
+
+      <!-- Cột phải: Thông tin chuyển khoản & Xác nhận -->
+      <div>
+        <h3 style="font-size: 16px; color: #1E293B; margin-bottom: 10px;">Thông tin chuyển khoản</h3>
+        <table class="hm-table" style="margin-top: 0;">
+          <tr>
+            <th style="width: 40%;">Mã vé</th>
+            <td><strong style="color: #008B45;"><%= ticket.ticket_code %></strong></td>
+          </tr>
+          <tr>
+            <th>Hành trình</th>
+            <td><%= ticket.from_station_name %> &rarr; <%= ticket.to_station_name %></td>
+          </tr>
+          <tr>
+            <th>Số lượng</th>
+            <td><%= ticket.quantity %> vé (<%= ticket.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %>)</td>
+          </tr>
+          <tr>
+            <th>Chủ tài khoản</th>
+            <td style="font-size: 12.5px; font-weight: 600;"><%= paymentInfo.accountName %></td>
+          </tr>
+          <tr>
+            <th>Số tài khoản / SĐT</th>
+            <td><strong><%= paymentInfo.accountNumber %></strong></td>
+          </tr>
+          <tr>
+            <th>Nội dung CK</th>
+            <td>
+              <span id="transferMemoText" style="background: #FEF3C7; color: #92400E; padding: 3px 8px; border-radius: 4px; font-weight: 800; font-family: monospace;">
+                <%= paymentInfo.transferContent %>
+              </span>
+              <button type="button" onclick="copyMemo()" style="margin-left: 6px; padding: 3px 8px; font-size: 12px; border: 1px solid #CBD5E1; border-radius: 4px; background: #fff; cursor: pointer;">
+                Copy
+              </button>
+            </td>
+          </tr>
+        </table>
+
+        <div class="hm-alert-info" style="margin-top: 14px; font-size: 13px;">
+          Sau khi chuyển khoản thành công, vui lòng bấm nút <strong>"Tôi đã chuyển khoản"</strong> bên dưới để hệ thống xác nhận trạng thái đã thanh toán cho vé của bạn.
+        </div>
+
+        <form method="POST" action="/payment/<%= ticket.id %>/confirm" style="margin-top: 14px;">
+          <button type="submit" class="hm-btn" style="width: 100%; font-size: 15px; padding: 12px;">
+            ✓ Tôi đã chuyển khoản (Xác nhận thanh toán)
+          </button>
+        </form>
+
+        <div style="margin-top: 10px; display: flex; gap: 10px;">
+          <a href="/booking/success/<%= ticket.id %>" class="hm-btn hm-btn-outline" style="flex: 1; font-size: 13px;">
+            Thanh toán sau (Giữ vé chưa thanh toán)
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Sinh mã QR SVG giả lập sắc nét theo nội dung giao dịch
+  (function renderSimulatedPaymentQr() {
+    const box = document.getElementById('paymentQrBox');
+    if (!box) return;
+    const payload = box.getAttribute('data-payload') || 'HANOI-MOTRE-PAY';
+    const size = 25;
+    const cell = 7;
+
+    function isFinder(r, c) {
+      const inTL = r < 7 && c < 7;
+      const inTR = r < 7 && c >= size - 7;
+      const inBL = r >= size - 7 && c < 7;
+      if (!inTL && !inTR && !inBL) return null;
+      const lr = r >= size - 7 ? r - (size - 7) : r;
+      const lc = c >= size - 7 ? c - (size - 7) : c;
+      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+      return false;
+    }
+
+    let hash = 2166136261;
+    for (let i = 0; i < payload.length; i++) {
+      hash ^= payload.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const total = size * cell;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', String(total));
+    svg.setAttribute('height', String(total));
+    svg.setAttribute('viewBox', '0 0 ' + total + ' ' + total);
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        // Chừa ô vuông nhỏ ở giữa làm logo chữ M
+        if (r >= 10 && r <= 14 && c >= 10 && c <= 14) continue;
+
+        const finder = isFinder(r, c);
+        let dark = false;
+        if (finder !== null) {
+          dark = finder;
+        } else if (r === 7 || c === 7) {
+          dark = false;
+        } else {
+          const seed = Math.imul(hash ^ (r * 37 + c * 13), 2654435761) >>> 0;
+          dark = (seed & 1) === 1;
+        }
+        if (dark) {
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', String(c * cell));
+          rect.setAttribute('y', String(r * cell));
+          rect.setAttribute('width', String(cell));
+          rect.setAttribute('height', String(cell));
+          rect.setAttribute('fill', '#0F172A');
+          svg.appendChild(rect);
+        }
+      }
+    }
+
+    // Badge chữ M ở tâm mã QR
+    const centerBg = document.createElementNS(ns, 'rect');
+    centerBg.setAttribute('x', String(10 * cell + 2));
+    centerBg.setAttribute('y', String(10 * cell + 2));
+    centerBg.setAttribute('width', String(5 * cell - 4));
+    centerBg.setAttribute('height', String(5 * cell - 4));
+    centerBg.setAttribute('rx', '5');
+    centerBg.setAttribute('fill', '#008B45');
+    svg.appendChild(centerBg);
+
+    const centerTxt = document.createElementNS(ns, 'text');
+    centerTxt.setAttribute('x', String(total / 2));
+    centerTxt.setAttribute('y', String(total / 2 + 6));
+    centerTxt.setAttribute('text-anchor', 'middle');
+    centerTxt.setAttribute('fill', '#FFFFFF');
+    centerTxt.setAttribute('font-size', '16');
+    centerTxt.setAttribute('font-weight', '800');
+    centerTxt.textContent = 'M';
+    svg.appendChild(centerTxt);
+
+    box.innerHTML = '';
+    box.appendChild(svg);
+  })();
+
+  function copyMemo() {
+    const text = document.getElementById('transferMemoText').textContent.trim();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => alert('Đã sao chép nội dung chuyển khoản: ' + text));
+    }
+  }
+
+  // Đếm ngược 15 phút
+  (function startCountdown() {
+    const el = document.getElementById('pay-countdown');
+    if (!el) return;
+    let remaining = 15 * 60;
+    setInterval(() => {
+      if (remaining <= 0) return;
+      remaining -= 1;
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      el.textContent = m + ':' + s;
+    }, 1000);
+  })();
+</script>
+
+<%- include('../partials/footer') %>

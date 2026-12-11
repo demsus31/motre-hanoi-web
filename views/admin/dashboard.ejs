@@ -48,55 +48,65 @@
     <% if (!stats.recentTickets || stats.recentTickets.length === 0) { %>
       <p>Chưa có giao dịch đặt vé.</p>
     <% } else { %>
-      <table class="hm-table">
-        <thead>
-          <tr>
-            <th>Mã vé</th>
-            <th>Khách</th>
-            <th>Tuyến</th>
-            <th>Hành trình</th>
-            <th>Loại</th>
-            <th>SL</th>
-            <th>Tổng tiền</th>
-            <th>Trạng thái</th>
-            <th>Thời gian</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% stats.recentTickets.forEach(t => { %>
+      <div style="overflow-x: auto;">
+        <table class="hm-table">
+          <thead>
             <tr>
-              <td><strong><%= t.ticket_code %></strong></td>
-              <td><%= t.full_name %></td>
-              <td>Tuyến <%= t.line_code %></td>
-              <td><%= t.from_station_name %> &rarr; <%= t.to_station_name %></td>
-              <td><%= t.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %></td>
-              <td><%= t.quantity %></td>
-              <td><%= Number(t.total_price).toLocaleString('vi-VN') %> đ</td>
-              <td>
-                <% if (t.status === 'ACTIVE') { %>
-                  <span class="hm-badge-active">ACTIVE</span>
-                <% } else if (t.status === 'CANCELLED') { %>
-                  <span class="hm-badge-cancelled">CANCELLED</span>
-                <% } else { %>
-                  <%= t.status %>
-                <% } %>
-              </td>
-              <td>
-                <%= new Date(t.created_at).toLocaleString('vi-VN', { 
-                  timeZone: 'Asia/Ho_Chi_Minh',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric'
-                }) %>
-              </td>
-
+              <th>Mã vé</th>
+              <th>Khách</th>
+              <th>Tuyến</th>
+              <th>Hành trình</th>
+              <th>Loại / SL</th>
+              <th>Tổng tiền</th>
+              <th>Thanh toán</th>
+              <th>Trạng thái vé</th>
+              <th>Thời gian</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% stats.recentTickets.forEach(t => { %>
+              <tr>
+                <td><strong><%= t.ticket_code %></strong></td>
+                <td><%= t.full_name %></td>
+                <td>Tuyến <%= t.line_code %></td>
+                <td><%= t.from_station_name %> &rarr; <%= t.to_station_name %></td>
+                <td><%= t.ticket_type === 'DAY' ? 'Vé ngày' : 'Vé lượt' %> (<%= t.quantity %>)</td>
+                <td><%= Number(t.total_price).toLocaleString('vi-VN') %> đ</td>
+                <td>
+                  <div style="font-size: 12px; color: #475569;"><%= t.payment_method || 'Tiền mặt' %></div>
+                  <% if (t.payment_status === 'PAID') { %>
+                    <span class="hm-badge-active">Đã thanh toán</span>
+                  <% } else { %>
+                    <span style="background: #FEF3C7; color: #92400E; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 700;">
+                      Chưa thanh toán
+                    </span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (t.status === 'ACTIVE') { %>
+                    <span class="hm-badge-active">ACTIVE</span>
+                  <% } else if (t.status === 'CANCELLED') { %>
+                    <span class="hm-badge-cancelled">CANCELLED</span>
+                  <% } else { %>
+                    <%= t.status %>
+                  <% } %>
+                </td>
+                <td style="font-size: 12.5px;">
+                  <%= new Date(t.created_at).toLocaleString('vi-VN', { 
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  }) %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     <% } %>
   </div>
 

@@ -13,7 +13,7 @@ if (!fs.existsSync(dbDir)) {
 
 const dbPath = isVercel ? path.join('/tmp', 'motre_hanoi.db') : sourceDbPath;
 
-// Khi chay tren Vercel Serverless, copy database mau sang /tmp de co quyen ghi
+// Khi chạy trên Vercel Serverless, copy database mẫu sang /tmp để có quyền ghi
 if (isVercel && !fs.existsSync(dbPath) && fs.existsSync(sourceDbPath)) {
   fs.copyFileSync(sourceDbPath, dbPath);
 }
@@ -53,7 +53,7 @@ async function initDatabase() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    // Bang tuyen Motre (Tuyen 2A & Tuyen 3)
+    // Bảng tuyến Motre (Tuyến 2A & Tuyến 3)
     await runAsync(`
       CREATE TABLE IF NOT EXISTS lines (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,7 +67,7 @@ async function initDatabase() {
       )
     `);
 
-    // Bang nha ga
+    // Bảng nhà ga
     await runAsync(`
       CREATE TABLE IF NOT EXISTS stations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,19 +81,51 @@ async function initDatabase() {
       )
     `);
 
-    // Bang nguoi dung
+    // Bảng người dùng
     await runAsync(`
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT UNIQUE NOT NULL,
         password TEXT NOT NULL,
         full_name TEXT NOT NULL,
+        email TEXT,
+        phone TEXT,
+        verify_method TEXT DEFAULT 'gmail',
+        is_verified INTEGER DEFAULT 1,
         role TEXT DEFAULT 'customer',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `);
 
-    // Bang ve dat
+    // Tự động bổ sung cột xác thực cho bảng users nếu dùng lại DB cũ
+    const userCols = await allAsync("PRAGMA table_info(users)");
+    const userColNames = userCols.map((c) => c.name);
+    if (!userColNames.includes('email')) {
+      await runAsync("ALTER TABLE users ADD COLUMN email TEXT");
+    }
+    if (!userColNames.includes('phone')) {
+      await runAsync("ALTER TABLE users ADD COLUMN phone TEXT");
+    }
+    if (!userColNames.includes('verify_method')) {
+      await runAsync("ALTER TABLE users ADD COLUMN verify_method TEXT DEFAULT 'gmail'");
+    }
+    if (!userColNames.includes('is_verified')) {
+      await runAsync("ALTER TABLE users ADD COLUMN is_verified INTEGER DEFAULT 1");
+    }
+
+    // Bảng mã OTP xác thực tài khoản & đặt lại mật khẩu
+    await runAsync(`
+      CREATE TABLE IF NOT EXISTS otp_codes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        identifier TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        code TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Bảng vé đặt
     await runAsync(`
       CREATE TABLE IF NOT EXISTS tickets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,6 +139,8 @@ async function initDatabase() {
         total_price INTEGER NOT NULL,
         travel_date TEXT,
         payment_method TEXT DEFAULT 'Tiền mặt',
+        payment_status TEXT DEFAULT 'UNPAID',
+        paid_at DATETIME,
         status TEXT DEFAULT 'ACTIVE',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id),
@@ -116,7 +150,7 @@ async function initDatabase() {
       )
     `);
 
-    // Tu dong bo sung cot neu dung lai file motre_hanoi.db cu
+    // Tự động bổ sung cột thanh toán cho bảng tickets nếu dùng lại DB cũ
     const ticketCols = await allAsync("PRAGMA table_info(tickets)");
     const colNames = ticketCols.map((c) => c.name);
     if (!colNames.includes('travel_date')) {
@@ -125,24 +159,30 @@ async function initDatabase() {
     if (!colNames.includes('payment_method')) {
       await runAsync("ALTER TABLE tickets ADD COLUMN payment_method TEXT DEFAULT 'Tiền mặt'");
     }
+    if (!colNames.includes('payment_status')) {
+      await runAsync("ALTER TABLE tickets ADD COLUMN payment_status TEXT DEFAULT 'UNPAID'");
+    }
+    if (!colNames.includes('paid_at')) {
+      await runAsync("ALTER TABLE tickets ADD COLUMN paid_at DATETIME");
+    }
 
-    // Seed tai khoan mac dinh (khachhang / 123456 va admin / 123456)
+    // Seed tài khoản mặc định (khachhang / 123456 và admin / 123456)
     const adminExists = await getAsync("SELECT id FROM users WHERE username = ?", ['admin']);
     if (!adminExists) {
       await runAsync(
-        "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-        ['admin', hashPassword('123456'), 'Quản trị viên Hanoi Motre', 'admin']
+        "INSERT INTO users (username, password, full_name, email, phone, verify_method, is_verified, role) VALUES (?, ?, ?, ?, ?, 'gmail', 1, ?)",
+        ['admin', hashPassword('123456'), 'Quản trị viên Hanoi Motre', 'admin@gmail.com', '0901234567', 'admin']
       );
     }
     const customerExists = await getAsync("SELECT id FROM users WHERE username = ?", ['khachhang']);
     if (!customerExists) {
       await runAsync(
-        "INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, ?)",
-        ['khachhang', hashPassword('123456'), 'Nguyễn Văn An', 'customer']
+        "INSERT INTO users (username, password, full_name, email, phone, verify_method, is_verified, role) VALUES (?, ?, ?, ?, ?, 'gmail', 1, ?)",
+        ['khachhang', hashPassword('123456'), 'Nguyễn Văn An', 'khachhang@gmail.com', '0912345678', 'customer']
       );
     }
 
-    // Chuyen mat khau cu (plain text) sang dạng hash neu co
+    // Chuyển mật khẩu cũ (plain text) sang dạng hash nếu có
     const allUsers = await allAsync("SELECT id, password FROM users");
     for (const u of allUsers) {
       if (!isHashed(u.password)) {
@@ -150,7 +190,7 @@ async function initDatabase() {
       }
     }
 
-    // Seed 2 tuyen Motre Ha Noi
+    // Seed 2 tuyến Motre Hà Nội
     const lineCount = await getAsync("SELECT COUNT(*) as count FROM lines");
     if (lineCount.count === 0) {
       const line2A = await runAsync(

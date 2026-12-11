@@ -3,21 +3,40 @@
 <div class="hm-container" style="margin-top: 36px;">
   <div class="hm-card" style="max-width: 460px; margin: 0 auto;">
     <h2 class="hm-section-title">Đăng nhập Hanoi Motre</h2>
+
+    <% if (message) { %>
+      <div style="background: #DCFCE7; color: #166534; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 14px;">
+        <%= message %>
+      </div>
+    <% } %>
+
     <% if (error) { %>
       <div class="hm-alert-error"><%= error %></div>
     <% } %>
+
     <form method="POST" action="/login">
       <div class="hm-form-group">
-        <label>Tên đăng nhập</label>
-        <input type="text" name="username" placeholder="Nhập username (khachhang hoặc admin)" required />
+        <label>Tên đăng nhập / Gmail / Số điện thoại</label>
+        <input type="text" name="username" placeholder="Nhập username, Gmail hoặc SĐT" required />
       </div>
       <div class="hm-form-group">
-        <label>Mật khẩu</label>
-        <input type="password" name="password" placeholder="Nhập mật khẩu (123456)" required />
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+          <label style="margin-bottom: 0;">Mật khẩu</label>
+          <a href="/forgot-password" style="font-size: 13px; color: #0072BC; text-decoration: none; font-weight: 600;">
+            Quên mật khẩu?
+          </a>
+        </div>
+        <input type="password" name="password" placeholder="Nhập mật khẩu" required />
       </div>
       <button type="submit" class="hm-btn" style="width: 100%;">Đăng nhập</button>
     </form>
-    <p style="margin-top: 14px; font-size: 13px; color: #64748B;">
+
+    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #E2E8F0; font-size: 13.5px; text-align: center;">
+      Chưa có tài khoản?
+      <a href="/register" style="color: #008B45; font-weight: 700; text-decoration: none;">Đăng ký ngay</a>
+    </div>
+
+    <p style="margin-top: 12px; font-size: 12.5px; color: #64748B;">
       Tài khoản demo sẵn có: <strong>khachhang / 123456</strong> hoặc <strong>admin / 123456</strong>
     </p>
   </div>
