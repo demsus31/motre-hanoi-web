@@ -55,7 +55,7 @@
 
       <div class="hm-form-group">
         <label>5. Số lượng vé</label>
-        <input type="number" name="quantity" value="1" min="1" max="20" required />
+        <input type="number" name="quantity" value="<%= typeof preQuantity !== 'undefined' && preQuantity ? preQuantity : 1 %>" min="1" max="20" required />
       </div>
 
       <div class="hm-form-group">
